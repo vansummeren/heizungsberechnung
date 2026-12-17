@@ -34,16 +34,16 @@ export class SessionStore {
 
   async lookup(token: string): Promise<SessionUser | null> {
     const hash = sha256(token);
-    const [row] = await this.sql<{ user_id: string; id_token_enc: string | null; last_seen_at: Date }[]>`
+    const [row] = await this.sql<{ userId: string; idTokenEnc: string | null; lastSeenAt: Date }[]>`
       SELECT user_id, id_token_enc, last_seen_at FROM sessions
       WHERE token_hash = ${hash} AND expires_at > now()`;
     if (!row) return null;
-    if (Date.now() - row.last_seen_at.getTime() > TOUCH_AFTER_MS) {
+    if (Date.now() - row.lastSeenAt.getTime() > TOUCH_AFTER_MS) {
       await this.sql`
         UPDATE sessions SET last_seen_at = now(), expires_at = now() + make_interval(days => ${this.ttlDays})
         WHERE token_hash = ${hash}`;
     }
-    return { userId: row.user_id, idToken: row.id_token_enc ? this.sealer.open(row.id_token_enc) : null };
+    return { userId: row.userId, idToken: row.idTokenEnc ? this.sealer.open(row.idTokenEnc) : null };
   }
 
   async destroy(token: string): Promise<void> {

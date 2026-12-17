@@ -24,8 +24,7 @@ export async function upsertUser(sql: Sql, c: IdentityClaims): Promise<string> {
 }
 
 export async function getMe(sql: Sql, userId: string): Promise<Me | null> {
-  const [row] = await sql<{ id: string; email: string | null; display_name: string | null; picture_url: string | null }[]>`
+  const [row] = await sql<Me[]>`
     SELECT id, email, display_name, picture_url FROM users WHERE id = ${userId}`;
-  if (!row) return null;
-  return { id: row.id, email: row.email, displayName: row.display_name, pictureUrl: row.picture_url };
+  return row ?? null;
 }
