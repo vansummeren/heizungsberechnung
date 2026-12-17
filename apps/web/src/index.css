@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/* Typography-first design system (architecture §6): one neutral palette, hairline
+   borders, semantic accents reserved for gate and balancing states. */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+
+  /* semantic accents */
+  --color-cold: #2563eb;
+  --color-perfect: #15803d;
+  --color-warm: #c2410c;
+  --color-gate: #b45309;
+  --color-supply-low: #0d9488;
+  --color-supply-high: #dc2626;
+}
+
+:root {
+  --surface: #fafaf9;
+  --surface-raised: #ffffff;
+  --ink: #1c1917;
+  --ink-muted: #57534e;
+  --hairline: #e7e5e4;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #0c0a09;
+    --surface-raised: #1c1917;
+    --ink: #fafaf9;
+    --ink-muted: #a8a29e;
+    --hairline: #292524;
+  }
+}
+
+html {
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+body {
+  @apply bg-surface text-ink font-sans antialiased;
+}
+
+/* Every number the user compares (temperatures, slopes, valve settings, times). */
+.num {
+  font-variant-numeric: tabular-nums;
+}

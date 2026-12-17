@@ -1,0 +1,27 @@
+{
+  "app": {
+    "name": "Heating balancing",
+    "tagline": "Thermal balancing and heating-curve optimisation, step by step."
+  },
+  "auth": {
+    "login": "Sign in",
+    "logout": "Sign out",
+    "loginHint": "You sign in with your central user account.",
+    "loggedInAs": "Signed in as {{name}}",
+    "errors": {
+      "idp_unavailable": "The sign-in service is not reachable right now. Please try again in a few minutes.",
+      "access_denied": "Your account has no access to this application.",
+      "login_expired": "Signing in took too long. Please sign in again.",
+      "login_failed": "Signing in failed. Please try again."
+    }
+  },
+  "home": {
+    "title": "Your houses",
+    "empty": "No houses yet.",
+    "emptyHint": "Next you will add your house with its heat generator, circuits and rooms."
+  },
+  "error": {
+    "generic": "Something went wrong. Please reload the page.",
+    "offline": "No connection to the server."
+  }
+}

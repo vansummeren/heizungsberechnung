@@ -1,0 +1,22 @@
+{
+  "name": "heizungsberechnung",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:server": "npm run dev -w @hb/server",
+    "dev:web": "npm run dev -w @hb/web",
+    "build": "npm run build -w @hb/shared && npm run build -w @hb/server && npm run build -w @hb/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
