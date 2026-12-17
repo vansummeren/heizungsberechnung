@@ -5,3 +5,5 @@ dist/
 .env.local
 coverage/
 .data/
+test-results/
+playwright-report/
