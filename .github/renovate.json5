@@ -1,16 +1,33 @@
 // Renovate configuration for heizungsberechnung (D-26).
 //
 // Keeps npm packages, the Docker base image, the CI service image and the
-// GitHub Action pins current. One grouped PR a week for everything non-major,
-// majors one by one; a release has to be a week old before it is proposed, so a
-// compromised or withdrawn version usually never reaches us.
+// GitHub Action pins current. Two lanes:
+// - Normal updates: one grouped PR a week for everything non-major, majors one by
+//   one, and a release must be 3 days old. Malicious versions published through a
+//   hijacked maintainer account are usually pulled within hours to two days; the
+//   delay keeps them away from us.
+// - Security fixes (OSV advisories for our dependencies): proposed at once, with no
+//   release age and outside the schedule. Waiting days on a known, exploited
+//   vulnerability is worse than the small risk of a malicious fix release.
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["config:recommended", "helpers:pinGitHubActionDigests", ":pinDevDependencies"],
   timezone: "Europe/Zurich",
   schedule: ["* 0-6 * * 1"],
-  minimumReleaseAge: "7 days",
+  minimumReleaseAge: "3 days",
   minimumReleaseAgeBehaviour: "timestamp-optional",
+
+  // Security lane: advisories from OSV (no GitHub setting needed); GitHub's own
+  // Dependabot alerts are used too if they are enabled for the repository.
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    enabled: true,
+    minimumReleaseAge: null,
+    schedule: ["at any time"],
+    groupName: null,
+    labels: ["dependencies", "security"],
+    prCreation: "immediate",
+  },
   pinDigests: true,
   lockFileMaintenance: { enabled: true, schedule: ["* 0-6 1 * *"] },
   dependencyDashboard: true,
