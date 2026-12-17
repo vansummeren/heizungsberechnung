@@ -307,18 +307,36 @@ describe('phase 5 and FR-06: valve balancing (AC 7)', () => {
 });
 
 describe('process level', () => {
-  it('is ready to complete when every room is perfect with open valves (phase 6)', () => {
-    expect(evaluateProcess(house({ observations: feedback(3.5, allPerfect) })).readyToComplete).toBe(true);
-    expect(
-      evaluateProcess(house({ observations: feedback(3.5, { ...allPerfect, bad: 'too_warm' }) })).readyToComplete,
-    ).toBe(false);
+  const limitFound = (observations: EngineObservation[], tempC = 3) =>
+    house({
+      changes: [change({ id: 'c1', oldValue: -3, newValue: 0, reason: 'limit_found', createdAt: at(3.6) })],
+      observations,
+      readings: [{ tempC, recordedAt: at(5.5) }, { tempC, recordedAt: at(6.8) }],
+      now: at(6.9),
+    });
+
+  it('is ready to complete when every room is perfect after the shift search (phase 6, D-24)', () => {
+    expect(evaluateProcess(limitFound(feedback(6.8, allPerfect))).readyToComplete).toBe(true);
+    expect(evaluateProcess(limitFound(feedback(6.8, { ...allPerfect, bad: 'too_warm' }))).readyToComplete).toBe(false);
+  });
+
+  it('is not ready while the shift search is still open, even with every room perfect', () => {
+    const evaluation = evaluateProcess(house({ observations: feedback(3.5, allPerfect) }));
+    expect(evaluation.circuits[0]!.kind).toBe('lower_shift');
+    expect(evaluation.readyToComplete).toBe(false);
+  });
+
+  it('stays ready when the weather turns mild after the shift search', () => {
+    const evaluation = evaluateProcess(limitFound(feedback(6.8, allPerfect), 14));
+    expect(evaluation.gate.level).toBe('blocked');
+    expect(evaluation.readyToComplete).toBe(true);
   });
 
   it('handles several circuits and ignores circuits without rooms', () => {
-    const input = house({ observations: feedback(3.5, allPerfect) });
+    const input = limitFound(feedback(6.8, allPerfect));
     input.circuits.push({ id: 'fbh', name: 'Bodenheizung', slope: 0.5, shift: 0, shiftStep: 2 });
     const evaluation = evaluateProcess(input);
-    expect(evaluation.circuits.map((c) => c.kind)).toEqual(['lower_shift', 'no_rooms']);
+    expect(evaluation.circuits.map((c) => c.kind)).toEqual(['shift_done', 'no_rooms']);
     expect(evaluation.readyToComplete).toBe(true);
   });
 });

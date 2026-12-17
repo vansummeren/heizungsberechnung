@@ -249,7 +249,7 @@
     "rollback": "Roll back",
     "markStable": "Mark as stable",
     "stable": "stable",
-    "rolledBack": "rolled back",
+    "rolledBack": "undone",
     "gateOverride": "borderline confirmed",
     "completeTitle": "Complete balancing",
     "completeReady": "All rooms reach their target temperature with valves fully open.",

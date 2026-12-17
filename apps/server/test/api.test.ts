@@ -329,15 +329,16 @@ describe('recommendations through the API', () => {
     return ok<ProcessState>(await call(owner, 'GET', `/processes/${state.process.id}`));
   }
 
-  it('recommends lowering the shift when all rooms are warm enough, then allows completion', async () => {
+  it('recommends lowering the shift when all rooms are warm enough; completion needs the shift search or force', async () => {
     const owner = await newUser('owner14');
     const house = await setupHouse(owner);
     const state = await readyForFeedback(owner, house, {});
     expect(state.evaluation.gate).toMatchObject({ level: 'released', steady: true });
     expect(state.evaluation.circuits[0]).toMatchObject({ kind: 'lower_shift', curve: { parameter: 'shift', from: 0, to: -3 } });
-    expect(state.evaluation.readyToComplete).toBe(true);
+    expect(state.evaluation.readyToComplete).toBe(false);
+    expect((await call(owner, 'POST', `/processes/${state.process.id}/complete`, {})).json().error).toBe('not_ready');
 
-    const done = await ok<ProcessState>(await call(owner, 'POST', `/processes/${state.process.id}/complete`, {}));
+    const done = await ok<ProcessState>(await call(owner, 'POST', `/processes/${state.process.id}/complete`, { force: true }));
     expect(done.process.status).toBe('completed');
     expect(done.house.circuits[0]!.status).toBe('balanced');
   });

@@ -84,7 +84,10 @@ export type CurveReason = 'lower_shift' | 'limit_found' | 'slope_down' | 'slope_
 export interface ProcessEvaluation {
   gate: WeatherGate;
   circuits: CircuitRecommendation[];
-  /** Phase 6: every room of every circuit reports "perfect" with valves open. */
+  /**
+   * Phase 6: every room of every circuit reports "perfect" with valves open, and each
+   * circuit has finished its shift search or is balanced at very cold weather (D-24).
+   */
   readyToComplete: boolean;
 }
 
@@ -330,7 +333,8 @@ export function evaluateProcess(input: EngineInput): ProcessEvaluation {
   const gate = evaluateWeatherGate(input.readings, input.now);
   const circuits = input.circuits.map((c) => recommendForCircuit(c, input, gate));
 
-  // Phase 6 needs every room's valid feedback "perfect"; independent of the weather gate.
+  // Phase 6 needs every room's valid feedback "perfect" and the shift search behind it (D-24).
+  // Independent of the weather gate: a finished circuit stays finished when it gets warm.
   let readyToComplete = false;
   const heated = input.circuits.filter((c) => input.rooms.some((r) => r.circuitId === c.id));
   if (input.process.thermostatsOpenedAt && heated.length > 0) {
@@ -339,7 +343,8 @@ export function evaluateProcess(input: EngineInput): ProcessEvaluation {
       const history = circuitChanges(c.id, input.changes, input.rooms, input.emitters);
       const from = feedbackValidFrom(input.process.thermostatsOpenedAt, history.at(-1)?.createdAt ?? null, input.process.settlingDays)!;
       const valid = validObservations(roomIds, input.observations, from);
-      return roomIds.every((id) => valid.get(id)?.feedback === 'perfect');
+      const curveDone = shiftSearchDone(history) || circuits.find((r) => r.circuitId === c.id)?.kind === 'balanced';
+      return curveDone && roomIds.every((id) => valid.get(id)?.feedback === 'perfect');
     });
   }
   return { gate, circuits, readyToComplete };
