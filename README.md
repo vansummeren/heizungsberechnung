@@ -14,7 +14,7 @@ Specifications: [`spec/`](spec/). Where they leave something open, [`spec/decisi
 
 ## Development
 
-Requires Node 22 and PostgreSQL 16.
+Requires Node 26 and PostgreSQL 19.
 
 ```sh
 npm ci
