@@ -37,3 +37,17 @@ Clarifications to the business specification (v4) and the technical architecture
 | D-14 | Deployment | Container image on GHCR built by GitHub Actions. Deployed like the other stacks in `vansummeren/lab-portainer-stacks`: Dockhand Git stack, secrets from Infisical, external access via Cloudflare Tunnel, login via Authentik (OIDC, one provider per stage). Floor plans on a bind-mounted volume instead of MinIO. |
 | D-15 | Language | UI in German with Swiss spelling (de-CH: "ss" instead of "ß"). All UI strings go through i18n (i18next) so further languages can be added. |
 | D-16 | OIDC claims | Avatar from the standard `picture` claim (the architecture document's `avatar_url` is not a standard claim). |
+
+## Decision engine details
+
+Rules the specification leaves open, as implemented in `packages/shared/src/engine/`.
+
+| # | Topic | Decision |
+| :--- | :--- | :--- |
+| D-17 | Settling after opening the thermostats | The settling period (D-06) also runs after the thermostats are reported open: rooms need time to reach their steady state before the first feedback counts. |
+| D-18 | Stable state needs feedback | Refines D-07: a state becomes stable automatically only if at least one valid feedback was recorded after the settling period and none of them was "too cold". A state nobody looked at is not stable. |
+| D-19 | Reading the feedback of a circuit | No room too cold: "warm enough" (more than half too warm: "overall too warm"). More than half too cold and none too warm: "overall too cold". Anything else (a too-cold room next to perfect or too-warm rooms): "mixed" → valve balancing (phase 5). |
+| D-20 | Step sizes | Shift: one configured step (default 3) down while rooms are warm enough; one step up when rooms are too cold before any lowering. Limit found: back to the value before the last lowering if that state was stable, otherwise to the midpoint (rounded to 0.5); the other value is offered as the alternative. Slope: −0.2 when too warm, +0.1 when too cold (spec examples), never below 0.2. Valves: one scale step per round (never below 1); underfloor loops on a flow meter: −15 %. Undersized workaround: shift +⅓ step (at least 0.5). |
+| D-21 | Which rooms to throttle | Every too-warm room by one step. If no room is too warm but one is too cold, one perfect room per round, the one with the widest-open valves. A too-cold room whose own valve is not fully open is opened first. |
+| D-22 | End of the shift search | The shift search of a circuit ends when the shift was raised as "limit found", or when a lowering was rolled back. Too-warm rooms after that are a balancing question, not a curve question. |
+| D-23 | Phase by temperature | ≤ −5 °C: slope rules (phase 4); otherwise shift rules (phase 3). Valve balancing (phase 5) applies whenever the feedback is mixed. |
