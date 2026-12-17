@@ -20,6 +20,11 @@ describe('locales', () => {
   it('use Swiss spelling (no ß) in de-CH', () => {
     expect(values(deCH).filter((v) => v.includes('ß'))).toEqual([]);
   });
+
+  it('address the user informally ("du") in de-CH', () => {
+    // Capitalised Sie/Ihr/Ihnen is the formal address; lower-case "sie"/"ihr" (they/her) stays allowed.
+    expect(values(deCH).filter((v) => /\b(Sie|Ihnen|Ihr|Ihre[mnrs]?)\b/.test(v))).toEqual([]);
+  });
 });
 
 describe('number formatting', () => {

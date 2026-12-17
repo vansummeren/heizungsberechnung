@@ -35,7 +35,7 @@ Clarifications to the business specification (v4) and the technical architecture
 | :--- | :--- | :--- |
 | D-13 | Stack | TypeScript end to end: Fastify backend (BFF), React + Vite + Tailwind frontend, shared package for domain types and the decision engine (runs on the server and offline in the browser). PostgreSQL with SQL migrations run on startup. |
 | D-14 | Deployment | Container image on GHCR built by GitHub Actions. Deployed like the other stacks in `vansummeren/lab-portainer-stacks`: Dockhand Git stack, secrets from Infisical, external access via Cloudflare Tunnel, login via Authentik (OIDC, one provider per stage). Floor plans on a bind-mounted volume instead of MinIO. |
-| D-15 | Language | UI in German with Swiss spelling (de-CH: "ss" instead of "ß"). All UI strings go through i18n (i18next) so further languages can be added. |
+| D-15 | Language | UI in German with Swiss spelling (de-CH: "ss" instead of "ß"), addressing the user informally with "du" throughout (imperatives in the du form). All UI strings go through i18n (i18next) so further languages can be added. Both rules are enforced by a test on the de-CH locale. |
 | D-16 | OIDC claims | Avatar from the standard `picture` claim (the architecture document's `avatar_url` is not a standard claim). |
 
 ## Decision engine details

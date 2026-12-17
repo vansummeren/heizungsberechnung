@@ -6,19 +6,19 @@
   "auth": {
     "login": "Anmelden",
     "logout": "Abmelden",
-    "loginHint": "Die Anmeldung erfolgt über Ihr zentrales Benutzerkonto.",
+    "loginHint": "Die Anmeldung erfolgt über dein zentrales Benutzerkonto.",
     "loggedInAs": "Angemeldet als {{name}}",
     "errors": {
-      "idp_unavailable": "Der Anmeldedienst ist im Moment nicht erreichbar. Bitte versuchen Sie es in ein paar Minuten erneut.",
-      "access_denied": "Ihr Benutzerkonto hat keinen Zugang zu dieser Anwendung.",
-      "login_expired": "Die Anmeldung hat zu lange gedauert. Bitte melden Sie sich erneut an.",
-      "login_failed": "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+      "idp_unavailable": "Der Anmeldedienst ist im Moment nicht erreichbar. Versuch es in ein paar Minuten erneut.",
+      "access_denied": "Dein Benutzerkonto hat keinen Zugang zu dieser Anwendung.",
+      "login_expired": "Die Anmeldung hat zu lange gedauert. Melde dich bitte erneut an.",
+      "login_failed": "Die Anmeldung ist fehlgeschlagen. Versuch es bitte erneut."
     }
   },
   "home": {
-    "title": "Ihre Häuser",
+    "title": "Deine Häuser",
     "empty": "Noch keine Häuser erfasst.",
-    "emptyHint": "Legen Sie Ihr Haus mit Wärmeerzeuger, Heizkreisen und Räumen an. Mehr braucht es für den Start nicht.",
+    "emptyHint": "Leg dein Haus mit Wärmeerzeuger, Heizkreisen und Räumen an. Mehr braucht es für den Start nicht.",
     "newHouse": "Neues Haus",
     "houseName": "Bezeichnung",
     "insulation": "Dämmstandard",
@@ -27,7 +27,7 @@
     "open": "Öffnen"
   },
   "error": {
-    "generic": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu.",
+    "generic": "Etwas ist schiefgelaufen. Lade die Seite bitte neu.",
     "offline": "Keine Verbindung zum Server.",
     "notFound": "Nicht gefunden."
   },
@@ -118,7 +118,7 @@
     "slopeHelp": "Bestimmt, wie stark die Vorlauftemperatur bei sinkender Aussentemperatur steigt. Bodenheizung flach (0.3–0.8), Heizkörper steiler (1.0–1.6).",
     "shiftHelp": "Verschiebt die ganze Heizkurve gleichmässig nach oben oder unten. Hauptstellhebel bei Aussentemperaturen um 4 °C.",
     "afcHelp": "AFC-Ventile regeln den Durchfluss selbsttätig. Die Leitungslänge ist dann zweitrangig, solange der Rohrquerschnitt ausreicht.",
-    "terminologyNotice": "Heizungsregler verwenden unterschiedliche Begriffe für dieselbe Funktion: Die Steigung heisst auch Neigung oder Steilheit, die Parallelverschiebung auch Niveau oder Höhe, die Heizkurve auch Heizkennlinie. Halten Sie die Bedienungsanleitung Ihres Wärmeerzeugers bereit."
+    "terminologyNotice": "Heizungsregler verwenden unterschiedliche Begriffe für dieselbe Funktion: Die Steigung heisst auch Neigung oder Steilheit, die Parallelverschiebung auch Niveau oder Höhe, die Heizkurve auch Heizkennlinie. Halte die Bedienungsanleitung deines Wärmeerzeugers bereit."
   },
   "house": {
     "setupTitle": "Anlage erfassen",
@@ -128,7 +128,7 @@
     "manufacturer": "Hersteller",
     "model": "Modell",
     "manualNotes": "Notizen zur Bedienungsanleitung",
-    "manualNotesHint": "z. B. Menüpfad zur Heizkurve, Bezeichnungen Ihres Reglers",
+    "manualNotesHint": "z. B. Menüpfad zur Heizkurve, Bezeichnungen deines Reglers",
     "circuits": "Heizkreise (Stränge)",
     "circuitsHint": "Jeder separat regelbare Heizkreis mit eigener Heizkurve. Häuser mit Bodenheizung und Heizkörpern haben oft zwei.",
     "circuitName": "Bezeichnung",
@@ -164,7 +164,7 @@
     "processNameDefault": "Winter {{year}}",
     "noProcesses": "Noch kein Abgleich gestartet.",
     "openProcess": "Öffnen",
-    "readyHint": "Sobald mindestens ein Heizkreis mit Räumen erfasst ist, können Sie den Abgleich starten."
+    "readyHint": "Sobald mindestens ein Heizkreis mit Räumen erfasst ist, kannst du den Abgleich starten."
   },
   "process": {
     "weather": "Aussentemperatur",
@@ -178,7 +178,7 @@
       },
       "blocked": {
         "title": "Zu warm für den Abgleich",
-        "text": "Ab 12 °C verfälschen Sonne und Wind das Ergebnis. Warten Sie auf konstante Temperaturen um 4 °C oder kälter."
+        "text": "Ab 12 °C verfälschen Sonne und Wind das Ergebnis. Warte auf konstante Temperaturen um 4 °C oder kälter."
       },
       "warning": {
         "title": "Grenzbereich",
@@ -193,9 +193,9 @@
         "text": "Jetzt lässt sich beurteilen, ob die Heizkurve zu steil oder zu flach ist."
       }
     },
-    "notSteady": "Noch nicht über einen Tag konstant. Erfassen Sie in 24 Stunden erneut einen Wert.",
+    "notSteady": "Noch nicht über einen Tag konstant. Erfasse in 24 Stunden erneut einen Wert.",
     "checklistTitle": "Vorbereitung: Thermostate öffnen",
-    "checklistText": "Drehen Sie alle Thermostatköpfe voll auf (Stufe 5) oder schrauben Sie sie ab. Kein Ventil darf die Heizleistung begrenzen, sonst ist jede Rückmeldung verfälscht.",
+    "checklistText": "Dreh alle Thermostatköpfe voll auf (Stufe 5) oder schraub sie ab. Kein Ventil darf die Heizleistung begrenzen, sonst ist jede Rückmeldung verfälscht.",
     "checklistConfirm": "Alle Thermostate sind offen – Abgleich starten",
     "circuitValues": "Aktuelle Einstellung",
     "estimatedSupply": "Vorlauf bei {{temp}}: ca. {{supply}} ({{estimate}})",
@@ -206,13 +206,13 @@
       "open_thermostats": "Zuerst alle Thermostatköpfe voll öffnen.",
       "wait": "Einschwingen bis {{date}}. Rückmeldungen zählen erst danach.",
       "need_feedback": "Rückmeldung fehlt für: {{rooms}}.",
-      "lower_shift": "Alle Räume sind warm genug. Senken Sie die {{shift}} um einen Schritt ab.",
+      "lower_shift": "Alle Räume sind warm genug. Senk die {{shift}} um einen Schritt ab.",
       "lower_shift_detail": "Bewusst übertreiben: Erst wenn es spürbar zu kühl wird, ist das untere Limit gefunden.",
-      "limit_found": "Unteres Limit gefunden: Die Räume sind zu kühl geworden. Stellen Sie wieder einen höheren Wert ein.",
-      "raise_shift": "Die Räume sind insgesamt zu kalt. Heben Sie die {{shift}} um einen Schritt an.",
+      "limit_found": "Unteres Limit gefunden: Die Räume sind zu kühl geworden. Stell wieder einen höheren Wert ein.",
+      "raise_shift": "Die Räume sind insgesamt zu kalt. Heb die {{shift}} um einen Schritt an.",
       "shift_done": "Das untere Limit ist gefunden. Die Steigung lässt sich erst an einem sehr kalten Tag (um −10 °C) prüfen – das ist optional.",
-      "slope_down": "Bei dieser Kälte wird es zu warm: Die Heizkurve ist zu steil. Reduzieren Sie die {{slope}}.",
-      "slope_up": "Bei dieser Kälte wird es nicht mehr warm genug: Die Heizkurve ist zu flach. Erhöhen Sie die {{slope}}.",
+      "slope_down": "Bei dieser Kälte wird es zu warm: Die Heizkurve ist zu steil. Reduzier die {{slope}}.",
+      "slope_up": "Bei dieser Kälte wird es nicht mehr warm genug: Die Heizkurve ist zu flach. Erhöh die {{slope}}.",
       "balance": "Gemischtes Bild: Jetzt sind die Ventile der einzelnen Räume dran (hydraulischer Abgleich).",
       "balanced": "Alle Räume dieses Heizkreises sind perfekt temperiert."
     },
@@ -222,20 +222,20 @@
       "readjust_shift_after_slope": "Nach einer Änderung der Steigung kann eine kleine Korrektur der Parallelverschiebung nötig sein.",
       "one_room_at_a_time": "Immer nur einen Raum eindrosseln und die Wirkung abwarten.",
       "afc_cross_section": "Bei AFC-Ventilen ist die Leitungslänge zweitrangig – entscheidend ist ein ausreichender Rohrquerschnitt.",
-      "valve_setting_unknown": "Bei einigen Ventilen fehlt die Voreinstellung. Lesen Sie sie unter dem abgeschraubten Thermostatkopf ab.",
+      "valve_setting_unknown": "Bei einigen Ventilen fehlt die Voreinstellung. Lies sie unter dem abgeschraubten Thermostatkopf ab.",
       "weather_override_needed": "Grenzbereich 5–11 °C: Übernehmen nur mit Bestätigung.",
       "weather_not_steady": "Die Aussentemperatur ist noch nicht über einen Tag konstant."
     },
     "throttle": "{{room}}: {{parameter}} {{from}} → {{to}}",
     "undersized": "{{rooms}}: bleibt trotz voll geöffnetem Ventil zu kalt. Heizkörper oder Rohrquerschnitt sind vermutlich zu klein.",
-    "undersizedChoice": "Wählen Sie: Vorlauf leicht anheben (und übrige Räume weiter eindrosseln) oder den Raum für einen späteren Austausch vormerken.",
+    "undersizedChoice": "Du hast die Wahl: Vorlauf leicht anheben (und übrige Räume weiter eindrosseln) oder den Raum für einen späteren Austausch vormerken.",
     "markUndersized": "Für Austausch vormerken",
     "undersizedMarked": "Für Austausch vorgemerkt",
     "unmarkUndersized": "Vormerkung entfernen",
     "override": "Ich bestätige: Änderung trotz Grenzbereich",
     "applyChange": "Übernehmen",
     "applied": "Übernommen und protokolliert.",
-    "beforeChange": "Notieren Sie vor jeder Änderung den aktuellen Wert – die App protokolliert alten und neuen Wert mit Zeitpunkt.",
+    "beforeChange": "Notier dir vor jeder Änderung den aktuellen Wert – die App protokolliert alten und neuen Wert mit Zeitpunkt.",
     "manualChange": "Wert manuell ändern",
     "newValue": "Neuer Wert",
     "note": "Notiz",
@@ -255,17 +255,17 @@
     "completeReady": "Alle Räume erreichen bei voll offenen Ventilen ihre Zieltemperatur.",
     "complete": "Abgleich abschliessen",
     "completedTitle": "Abgleich abgeschlossen",
-    "completedText": "Montieren Sie jetzt die Thermostatköpfe wieder und stellen Sie den gewünschten Sollwert ein. Die Thermostate regeln ab jetzt nur noch Fremdwärme ab (Sonne, Backofen); eine Regeldifferenz von 1 bis 2 K ist normal.",
+    "completedText": "Montier jetzt die Thermostatköpfe wieder und stell den gewünschten Sollwert ein. Die Thermostate regeln ab jetzt nur noch Fremdwärme ab (Sonne, Backofen); eine Regeldifferenz von 1 bis 2 K ist normal.",
     "error": {
       "weather_gate": "Die Witterung lässt diese Änderung im Moment nicht zu.",
-      "conflict": "Der Wert wurde inzwischen geändert (aktuell {{value}}). Bitte neu laden.",
-      "changed_since": "Der Wert wurde seither erneut geändert (aktuell {{value}}). Setzen Sie zuerst die neuere Änderung zurück.",
+      "conflict": "Der Wert wurde inzwischen geändert (aktuell {{value}}). Lade die Seite bitte neu.",
+      "changed_since": "Der Wert wurde seither erneut geändert (aktuell {{value}}). Setz zuerst die neuere Änderung zurück.",
       "already_rolled_back": "Diese Änderung wurde bereits zurückgesetzt.",
       "process_not_active": "Der Abgleich ist nicht aktiv.",
       "other_process_active": "Für dieses Haus läuft bereits ein anderer Abgleich.",
       "not_ready": "Noch nicht alle Räume sind perfekt temperiert.",
       "setting_above_scale": "Die Voreinstellung liegt über dem Maximalwert der Skala.",
-      "forbidden": "Dafür fehlt Ihnen die Berechtigung.",
+      "forbidden": "Dafür fehlt dir die Berechtigung.",
       "generic": "Die Aktion ist fehlgeschlagen."
     },
     "changeTarget": "Was ändern"
