@@ -1,0 +1,65 @@
+// Renovate configuration for heizungsberechnung (D-26).
+//
+// Keeps npm packages, the Docker base image, the CI service image and the
+// GitHub Action pins current. Two lanes:
+// - Normal updates: one grouped PR a week for everything non-major, majors one by
+//   one, and a release must be 3 days old. Malicious versions published through a
+//   hijacked maintainer account are usually pulled within hours to two days; the
+//   delay keeps them away from us.
+// - Security fixes (OSV advisories for our dependencies): proposed at once, with no
+//   release age and outside the schedule. Waiting days on a known, exploited
+//   vulnerability is worse than the small risk of a malicious fix release.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", "helpers:pinGitHubActionDigests", ":pinDevDependencies"],
+  timezone: "Europe/Zurich",
+  schedule: ["* 0-6 * * 1"],
+  minimumReleaseAge: "3 days",
+  minimumReleaseAgeBehaviour: "timestamp-optional",
+
+  // Security lane: advisories from OSV (no GitHub setting needed); GitHub's own
+  // Dependabot alerts are used too if they are enabled for the repository.
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    enabled: true,
+    minimumReleaseAge: null,
+    schedule: ["at any time"],
+    groupName: null,
+    labels: ["dependencies", "security"],
+    prCreation: "immediate",
+  },
+  pinDigests: true,
+  lockFileMaintenance: { enabled: true, schedule: ["* 0-6 1 * *"] },
+  dependencyDashboard: true,
+  dependencyDashboardTitle: "Dependency dashboard",
+  labels: ["dependencies"],
+  prHourlyLimit: 0,
+  prConcurrentLimit: 5,
+
+  packageRules: [
+    // Everything non-major in one weekly PR.
+    {
+      matchUpdateTypes: ["minor", "patch", "digest", "pin", "pinDigest"],
+      groupName: "dependencies (non-major)",
+      groupSlug: "non-major",
+    },
+    // vitest and its coverage plugin must stay on the same version.
+    {
+      matchPackageNames: ["vitest", "@vitest/**"],
+      groupName: "vitest",
+      groupSlug: "vitest",
+    },
+    // Node follows the LTS line in .nvmrc; a new major is a deliberate change.
+    {
+      matchPackageNames: ["node", "docker.io/library/node"],
+      matchUpdateTypes: ["major"],
+      dependencyDashboardApproval: true,
+    },
+    // Postgres majors need a dump/restore in the stack (D-27): dashboard only.
+    {
+      matchPackageNames: ["postgres", "docker.io/library/postgres"],
+      matchUpdateTypes: ["major"],
+      dependencyDashboardApproval: true,
+    },
+  ],
+}

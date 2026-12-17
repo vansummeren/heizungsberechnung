@@ -35,5 +35,33 @@ Clarifications to the business specification (v4) and the technical architecture
 | :--- | :--- | :--- |
 | D-13 | Stack | TypeScript end to end: Fastify backend (BFF), React + Vite + Tailwind frontend, shared package for domain types and the decision engine (runs on the server and offline in the browser). PostgreSQL with SQL migrations run on startup. |
 | D-14 | Deployment | Container image on GHCR built by GitHub Actions. Deployed like the other stacks in `vansummeren/lab-portainer-stacks`: Dockhand Git stack, secrets from Infisical, external access via Cloudflare Tunnel, login via Authentik (OIDC, one provider per stage). Floor plans on a bind-mounted volume instead of MinIO. |
-| D-15 | Language | UI in German with Swiss spelling (de-CH: "ss" instead of "ß"). All UI strings go through i18n (i18next) so further languages can be added. |
+| D-15 | Language | UI in German with Swiss spelling (de-CH: "ss" instead of "ß"), addressing the user informally with "du" throughout (imperatives in the du form). All UI strings go through i18n (i18next) so further languages can be added. Both rules are enforced by a test on the de-CH locale. |
 | D-16 | OIDC claims | Avatar from the standard `picture` claim (the architecture document's `avatar_url` is not a standard claim). |
+
+## Decision engine details
+
+Rules the specification leaves open, as implemented in `packages/shared/src/engine/`.
+
+| # | Topic | Decision |
+| :--- | :--- | :--- |
+| D-17 | Settling after opening the thermostats | The settling period (D-06) also runs after the thermostats are reported open: rooms need time to reach their steady state before the first feedback counts. |
+| D-18 | Stable state needs feedback | Refines D-07: a state becomes stable automatically only if at least one valid feedback was recorded after the settling period and none of them was "too cold". A state nobody looked at is not stable. |
+| D-19 | Reading the feedback of a circuit | No room too cold: "warm enough" (more than half too warm: "overall too warm"). More than half too cold and none too warm: "overall too cold". Anything else (a too-cold room next to perfect or too-warm rooms): "mixed" → valve balancing (phase 5). |
+| D-20 | Step sizes | Shift: one configured step (default 3) down while rooms are warm enough; one step up when rooms are too cold before any lowering. Limit found: back to the value before the last lowering if that state was stable, otherwise to the midpoint (rounded to 0.5); the other value is offered as the alternative. Slope: −0.2 when too warm, +0.1 when too cold (spec examples), never below 0.2. Valves: one scale step per round (never below 1); underfloor loops on a flow meter: −15 %. Undersized workaround: shift +⅓ step (at least 0.5). |
+| D-21 | Which rooms to throttle | Every too-warm room by one step. If no room is too warm but one is too cold, one perfect room per round, the one with the widest-open valves. A too-cold room whose own valve is not fully open is opened first. |
+| D-22 | End of the shift search | The shift search of a circuit ends when the shift was raised as "limit found", or when a lowering was rolled back. Too-warm rooms after that are a balancing question, not a curve question. |
+| D-23 | Phase by temperature | ≤ −5 °C: slope rules (phase 4); otherwise shift rules (phase 3). Valve balancing (phase 5) applies whenever the feedback is mixed. |
+| D-24 | Completion | Phase 6 is offered only when every room is "perfect" with open valves **and** each circuit has finished its shift search (D-22) or is balanced under the slope rules at very cold weather. All rooms "perfect" before the search only shows that the curve is still too high (spec §4 phase 3: lower until it gets noticeably cool). The owner can still complete deliberately (API `force`). |
+
+## Non-functional requirements
+
+Engineering rules the specification does not set (spec §7 covers usability). Each one is checked automatically where that is possible.
+
+| # | Topic | Decision |
+| :--- | :--- | :--- |
+| D-25 | Tests | No global coverage percentage: it rewards tests of trivial code. Instead: **decision engine** (`packages/shared/src/engine`): every row of the decision matrix and every engine decision (D-05 to D-07, D-17 to D-24) has a test, and CI enforces at least 90 % branch and 95 % line, statement and function coverage. **API**: every guardrail (weather gate, version conflicts, permissions, idempotent replays) is tested against a real PostgreSQL. **UI**: no coverage target; a browser smoke test of the main flow (set up a house, balance, change and roll back a value) runs in CI on a phone viewport, in light and dark mode. |
+| D-26 | Dependencies and supply chain | A new runtime dependency needs a reason in its PR: actively maintained, widely used, permissive licence (MIT, Apache-2.0, BSD, ISC), and no reasonable way to do it with the platform or the existing stack. No runtime resources from third-party hosts (fonts and icons are bundled). The lockfile is committed and CI installs with `npm ci`. Renovate keeps dependencies current in two lanes: normal updates come as one grouped PR a week (majors one by one) and only once a release is 3 days old, which keeps out most malicious versions published through hijacked accounts (they are usually pulled within hours to two days); updates that fix a known vulnerability (OSV advisories) are proposed at once, without release age or schedule. GitHub Actions are pinned to a commit and base images to a digest. CI scans the built image with Trivy before pushing it: a fixable CRITICAL finding fails the build; an accepted finding goes in `.trivyignore.yaml` with an expiry date. The runtime image contains no package manager. |
+| D-27 | Backup and restore | Production data is the PostgreSQL database (and later the uploaded plans). The stack writes a `pg_dump` every night into its data directory, which the host's restic backup covers, and keeps the last 14. A restore is tested once before the app is used for real, and after every PostgreSQL major upgrade. Migrations only go forward: before deploying a version with a new migration, take a dump. |
+| D-28 | Accessibility | Target: WCAG 2.2 level AA. Text reaches a contrast of 4.5:1 on both surfaces in light and dark mode (checked by a test on the palette); state is never shown by colour alone (badges carry text); every input has a label; everything works with the keyboard and shows a visible focus ring; the actions used while balancing are at least 44 px high (WCAG AA needs 24 px; the app is used one-handed at the boiler); animations stop when the system asks for reduced motion. |
+| D-29 | Dark mode | The app follows the system setting by default. A switch in the header (Wie System / Hell / Dunkel) overrides it per device (stored in the browser). Dark mode has its own accent colours, tuned for contrast on dark surfaces (D-28). |
+

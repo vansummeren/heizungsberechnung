@@ -13,31 +13,63 @@
   --color-hairline: var(--hairline);
 
   /* semantic accents */
-  --color-cold: #2563eb;
-  --color-perfect: #15803d;
-  --color-warm: #c2410c;
-  --color-gate: #b45309;
-  --color-supply-low: #0d9488;
-  --color-supply-high: #dc2626;
+  --color-cold: var(--cold);
+  --color-perfect: var(--perfect);
+  --color-warm: var(--warm);
+  --color-gate: var(--gate);
+  --color-supply-low: var(--supply-low);
+  --color-supply-high: var(--supply-high);
 }
 
+/* Light palette. Every text colour reaches WCAG AA (4.5:1) on both surfaces; the
+   contrast test in src/theme.test.ts reads these blocks. */
 :root {
   --surface: #fafaf9;
   --surface-raised: #ffffff;
   --ink: #1c1917;
   --ink-muted: #57534e;
   --hairline: #e7e5e4;
-  color-scheme: light dark;
+  --cold: #1d4ed8;
+  --perfect: #15803d;
+  --warm: #c2410c;
+  --gate: #a16207;
+  --supply-low: #0f766e;
+  --supply-high: #b91c1c;
+  color-scheme: light;
 }
 
+/* Dark palette: the system setting, unless the user chose light (data-theme). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --surface: #0c0a09;
     --surface-raised: #1c1917;
     --ink: #fafaf9;
     --ink-muted: #a8a29e;
     --hairline: #292524;
+    --cold: #60a5fa;
+    --perfect: #4ade80;
+    --warm: #fb923c;
+    --gate: #fbbf24;
+    --supply-low: #2dd4bf;
+    --supply-high: #f87171;
+    color-scheme: dark;
   }
+}
+
+/* Dark palette chosen in the app. Keep identical to the block above. */
+:root[data-theme='dark'] {
+  --surface: #0c0a09;
+  --surface-raised: #1c1917;
+  --ink: #fafaf9;
+  --ink-muted: #a8a29e;
+  --hairline: #292524;
+  --cold: #60a5fa;
+  --perfect: #4ade80;
+  --warm: #fb923c;
+  --gate: #fbbf24;
+  --supply-low: #2dd4bf;
+  --supply-high: #f87171;
+  color-scheme: dark;
 }
 
 html {
@@ -46,6 +78,21 @@ html {
 
 body {
   @apply bg-surface text-ink font-sans antialiased;
+}
+
+/* Visible keyboard focus everywhere (D-28); mouse and touch don't show it. */
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }
 
 /* Every number the user compares (temperatures, slopes, valve settings, times). */

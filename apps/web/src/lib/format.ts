@@ -11,14 +11,35 @@ function nf(digits: number): Intl.NumberFormat {
   return f;
 }
 
+const minus = (s: string) => s.replace('-', '−');
+
 /** 20.5 °C; uses a real minus sign so columns of tabular numerals stay aligned. */
 export function formatTemp(value: number | null | undefined, digits = 1): string {
   if (value == null || Number.isNaN(value)) return '–';
-  return `${nf(digits).format(value).replace('-', '−')} °C`;
+  return `${minus(nf(digits).format(value))} °C`;
 }
 
 /** Heating-curve slope, always two decimals (0.30 … 1.60). */
 export function formatSlope(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return '–';
   return nf(2).format(value);
+}
+
+/** Shift, valve settings, flows: as few decimals as needed (max. 1), signed shift. */
+export function formatNumber(value: number | null | undefined, signed = false): string {
+  if (value == null || Number.isNaN(value)) return '–';
+  const digits = Number.isInteger(value) ? 0 : 1;
+  const s = minus(nf(digits).format(value));
+  return signed && value > 0 ? `+${s}` : s;
+}
+
+const dateTime = new Intl.DateTimeFormat(DEFAULT_LOCALE, { dateStyle: 'short', timeStyle: 'short' });
+const dayTime = new Intl.DateTimeFormat(DEFAULT_LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+export function formatDateTime(iso: string | null | undefined): string {
+  return iso ? dateTime.format(new Date(iso)) : '–';
+}
+
+export function formatDayTime(iso: string | null | undefined): string {
+  return iso ? dayTime.format(new Date(iso)) : '–';
 }

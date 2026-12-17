@@ -12,6 +12,9 @@ import { Sealer } from './auth/crypto.js';
 import { SESSION_COOKIE, SessionStore } from './auth/sessions.js';
 import { authRoutes } from './auth/routes.js';
 import { getMe } from './auth/users.js';
+import { HttpError } from './http.js';
+import { houseRoutes } from './routes/houses.js';
+import { processRoutes } from './routes/processes.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -75,6 +78,9 @@ export async function buildApp({ cfg, sql }: AppDeps): Promise<FastifyInstance> 
   });
 
   app.setErrorHandler((err: Partial<FastifyError>, req, reply) => {
+    if (err instanceof HttpError) {
+      return reply.code(err.statusCode).send({ error: err.code, ...(err.details ? { details: err.details } : {}) });
+    }
     const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
     if (status >= 500) req.log.error({ err }, 'request failed');
     return reply.code(status).send({ error: status >= 500 ? 'internal_error' : (err.code ?? 'bad_request') });
@@ -113,6 +119,8 @@ export async function buildApp({ cfg, sql }: AppDeps): Promise<FastifyInstance> 
         if (!me) return reply.code(401).send({ error: 'unauthenticated' });
         return me;
       });
+      await api.register(houseRoutes, { sql });
+      await api.register(processRoutes, { sql });
     },
     { prefix: '/api/v1' },
   );

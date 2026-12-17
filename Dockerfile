@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # One image: Fastify API/BFF that also serves the built web app.
 
-FROM node:22-alpine AS build
+# Pinned by version and digest (D-26); Renovate keeps both current.
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
@@ -17,7 +18,7 @@ RUN npm run build
 FROM build AS deps
 RUN npm prune --omit=dev
 
-FROM node:22-alpine
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 ENV NODE_ENV=production \
     PORT=3000 \
     WEB_DIST_PATH=/app/apps/web/dist \
@@ -30,7 +31,10 @@ COPY --from=build /app/apps/server/package.json apps/server/
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/server/migrations apps/server/migrations
 COPY --from=build /app/apps/web/dist apps/web/dist
-RUN mkdir -p /data/plans && chown node:node /data/plans
+# The server needs node only: drop npm, npx, corepack and yarn (and their bundled
+# dependencies) from the runtime image, which shrinks what Trivy has to report.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+ && mkdir -p /data/plans && chown node:node /data/plans
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
