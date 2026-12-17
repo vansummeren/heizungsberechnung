@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Me } from '@hb/shared';
 import { api } from '../lib/api';
+import { ThemeSwitch } from './ThemeSwitch';
 
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
   const { t } = useTranslation();
@@ -17,6 +18,7 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
           <span className="font-semibold tracking-tight">{t('app.name')}</span>
           <div className="flex items-center gap-3 text-sm">
+            <ThemeSwitch />
             <span className="hidden text-ink-muted sm:inline" title={t('auth.loggedInAs', { name })}>
               {name}
             </span>

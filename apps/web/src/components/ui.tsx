@@ -31,7 +31,7 @@ export function Button({ variant = 'secondary', className, ...props }: ButtonHTM
       type="button"
       {...props}
       className={cx(
-        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40',
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40',
         VARIANTS[variant],
         className,
       )}
@@ -53,7 +53,7 @@ export function Field({ label, hint, children }: { label: ReactNode; hint?: Reac
 }
 
 const inputClass =
-  'min-h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-base outline-none focus:border-ink/40 focus:ring-2 focus:ring-ink/10';
+  'min-h-11 w-full rounded-lg border border-hairline bg-surface px-3 text-base focus:border-ink/40';
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputClass, props.type === 'number' && 'num', props.className)} />;

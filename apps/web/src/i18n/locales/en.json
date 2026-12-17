@@ -269,5 +269,11 @@
       "generic": "The action failed."
     },
     "changeTarget": "What to change"
+  },
+  "theme": {
+    "label": "Appearance",
+    "system": "Match system",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

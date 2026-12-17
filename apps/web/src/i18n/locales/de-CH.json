@@ -269,5 +269,11 @@
       "generic": "Die Aktion ist fehlgeschlagen."
     },
     "changeTarget": "Was ändern"
+  },
+  "theme": {
+    "label": "Darstellung",
+    "system": "Wie System",
+    "light": "Hell",
+    "dark": "Dunkel"
   }
 }
