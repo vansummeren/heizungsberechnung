@@ -28,7 +28,7 @@ async function newUser(name: string) {
 
 type User = Awaited<ReturnType<typeof newUser>>;
 
-function call(u: User, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: unknown) {
+function call(u: User, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) {
   return app.inject({ method, url: `/api/v1${url}`, headers: { cookie: u.cookie }, ...(payload !== undefined ? { payload } : {}) });
 }
 
