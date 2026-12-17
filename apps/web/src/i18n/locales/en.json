@@ -18,10 +18,256 @@
   "home": {
     "title": "Your houses",
     "empty": "No houses yet.",
-    "emptyHint": "Next you will add your house with its heat generator, circuits and rooms."
+    "emptyHint": "Add your house with its heat generator, circuits and rooms. That is all you need to start.",
+    "newHouse": "New house",
+    "houseName": "Name",
+    "insulation": "Insulation",
+    "create": "Create house",
+    "activeProcess": "Balancing running",
+    "open": "Open"
   },
   "error": {
     "generic": "Something went wrong. Please reload the page.",
-    "offline": "No connection to the server."
+    "offline": "No connection to the server.",
+    "notFound": "Not found."
+  },
+  "common": {
+    "save": "Save",
+    "add": "Add",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "back": "Back",
+    "loading": "Loading …",
+    "optional": "optional",
+    "estimate": "estimate",
+    "none": "–",
+    "apply": "Apply",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "enums": {
+    "generator": {
+      "oil": "Oil boiler",
+      "gas": "Gas boiler",
+      "heat_pump": "Heat pump",
+      "other": "Other heat generator"
+    },
+    "insulation": {
+      "unrenovated": "Unrenovated",
+      "partly_renovated": "Partly renovated",
+      "renovated": "Renovated",
+      "new_build": "New build"
+    },
+    "supply": {
+      "low": "Low (underfloor)",
+      "medium": "Medium",
+      "high": "High (radiators)"
+    },
+    "emitter": {
+      "radiator": "Radiator",
+      "underfloor_loop": "Underfloor loop"
+    },
+    "valve": {
+      "standard": "Presettable",
+      "afc": "AFC (automatic flow control)"
+    },
+    "feedback": {
+      "too_cold": "Too cold",
+      "perfect": "Perfect",
+      "too_warm": "Too warm"
+    },
+    "role": {
+      "owner": "Owner",
+      "editor": "Edit",
+      "viewer": "Read"
+    },
+    "processStatus": {
+      "setup": "Preparation",
+      "active": "Running",
+      "completed": "Completed",
+      "archived": "Archived"
+    },
+    "circuitStatus": {
+      "locked": "Locked",
+      "tuning": "Tuning",
+      "balanced": "Balanced"
+    },
+    "reason": {
+      "manual": "Manual",
+      "lower_shift": "Lowered",
+      "limit_found": "Limit found",
+      "slope_down": "Slope reduced",
+      "slope_up": "Slope increased",
+      "open_valve": "Valve opened",
+      "throttle": "Throttled",
+      "undersized_raise": "Raised (undersupply)",
+      "rollback": "Rolled back"
+    },
+    "parameter": {
+      "slope": "Slope",
+      "shift": "Parallel shift",
+      "valve_setting": "Valve preset",
+      "flow_l_min": "Flow (l/min)"
+    }
+  },
+  "terms": {
+    "slope": "Slope",
+    "slopeSynonyms": "also called gradient or steepness",
+    "shift": "Parallel shift",
+    "shiftSynonyms": "also called level or offset",
+    "slopeHelp": "How much the supply temperature rises as the outdoor temperature falls. Underfloor flat (0.3–0.8), radiators steeper (1.0–1.6).",
+    "shiftHelp": "Moves the whole heating curve up or down. The main lever at outdoor temperatures around 4 °C.",
+    "afcHelp": "AFC valves control the flow by themselves. Pipe length then matters less, as long as the pipe cross-section is sufficient.",
+    "terminologyNotice": "Heating controllers use different words for the same function: slope is also called gradient or steepness, parallel shift also level or offset, the heating curve also heating characteristic. Keep the manual of your heat generator at hand."
+  },
+  "house": {
+    "setupTitle": "Set up the system",
+    "quickStart": "Quick start: heat generator, circuits and rooms are enough. Everything else is optional.",
+    "generator": "Heat generator",
+    "generatorType": "Type",
+    "manufacturer": "Manufacturer",
+    "model": "Model",
+    "manualNotes": "Notes on the manual",
+    "manualNotesHint": "e.g. menu path to the heating curve, your controller's terms",
+    "circuits": "Heating circuits",
+    "circuitsHint": "Every separately controlled circuit with its own heating curve. Houses with underfloor heating and radiators often have two.",
+    "circuitName": "Name",
+    "supplyLevel": "Supply temperature",
+    "slope": "Slope",
+    "shift": "Parallel shift",
+    "shiftStep": "Lowering step",
+    "slopeLabel": "Controller's word for slope",
+    "shiftLabel": "Controller's word for parallel shift",
+    "suggestedSlope": "Suggested start value: {{value}}",
+    "addCircuit": "Add circuit",
+    "noCircuits": "No circuit yet.",
+    "rooms": "Rooms",
+    "roomName": "Room",
+    "floor": "Floor",
+    "circuit": "Circuit",
+    "targetTemp": "Target temperature",
+    "addRoom": "Add room",
+    "noRooms": "No rooms yet.",
+    "unassigned": "No circuit",
+    "emitters": "Heat emitters",
+    "emitterType": "Type",
+    "valveType": "Valve",
+    "setting": "Preset",
+    "scaleMax": "Scale up to",
+    "flow": "Flow l/min",
+    "addEmitter": "Add emitter",
+    "noEmitters": "No emitter recorded.",
+    "emitterName": "Name",
+    "processes": "Balancing",
+    "newProcess": "Start new balancing",
+    "processName": "Name",
+    "processNameDefault": "Winter {{year}}",
+    "noProcesses": "No balancing started yet.",
+    "openProcess": "Open",
+    "readyHint": "As soon as at least one circuit with rooms exists, you can start balancing."
+  },
+  "process": {
+    "weather": "Outdoor temperature",
+    "recordTemp": "Current outdoor temperature",
+    "record": "Record",
+    "recordedAt": "recorded {{time}}",
+    "gate": {
+      "unknown": {
+        "title": "Record the outdoor temperature",
+        "text": "Without a current value (not older than 12 hours) there is no recommendation."
+      },
+      "blocked": {
+        "title": "Too warm for balancing",
+        "text": "From 12 °C, sun and wind distort the result. Wait for steady temperatures around 4 °C or colder."
+      },
+      "warning": {
+        "title": "Borderline",
+        "text": "Between 5 and 11 °C the results are uncertain. Changes only with explicit confirmation."
+      },
+      "released": {
+        "title": "Released",
+        "text": "Good conditions to lower the parallel shift step by step."
+      },
+      "very_cold": {
+        "title": "Very cold: check the slope",
+        "text": "Now you can judge whether the heating curve is too steep or too flat."
+      }
+    },
+    "notSteady": "Not steady over a day yet. Record another value in 24 hours.",
+    "checklistTitle": "Preparation: open the thermostats",
+    "checklistText": "Turn every thermostat head fully open (level 5) or remove it. No valve may limit the heat output, otherwise every feedback is distorted.",
+    "checklistConfirm": "All thermostats are open – start balancing",
+    "circuitValues": "Current setting",
+    "estimatedSupply": "Supply at {{temp}}: approx. {{supply}} ({{estimate}})",
+    "recommendation": "Recommendation",
+    "rec": {
+      "no_rooms": "No rooms are assigned to this circuit.",
+      "weather_blocked": "No recommendation possible because of the weather.",
+      "open_thermostats": "First open all thermostat heads fully.",
+      "wait": "Settling until {{date}}. Feedback counts only after that.",
+      "need_feedback": "Feedback missing for: {{rooms}}.",
+      "lower_shift": "All rooms are warm enough. Lower the {{shift}} by one step.",
+      "lower_shift_detail": "Overshoot on purpose: only when it gets noticeably too cool is the lower limit found.",
+      "limit_found": "Lower limit found: the rooms got too cool. Set a higher value again.",
+      "raise_shift": "The rooms are too cold overall. Raise the {{shift}} by one step.",
+      "shift_done": "The lower limit is found. The slope can only be checked on a very cold day (around −10 °C) – optional.",
+      "slope_down": "In this cold it gets too warm: the heating curve is too steep. Reduce the {{slope}}.",
+      "slope_up": "In this cold it no longer gets warm enough: the heating curve is too flat. Increase the {{slope}}.",
+      "balance": "Mixed picture: now the valves of the individual rooms need balancing.",
+      "balanced": "All rooms of this circuit are perfectly heated."
+    },
+    "alternative": "Alternatively {{value}}",
+    "hint": {
+      "no_hydraulic_balance": "All valves are at their maximum: hydraulic balancing has never been done.",
+      "readjust_shift_after_slope": "After a slope change, a small correction of the parallel shift may be needed.",
+      "one_room_at_a_time": "Throttle only one room at a time and wait for the effect.",
+      "afc_cross_section": "With AFC valves pipe length matters less – a sufficient pipe cross-section is what counts.",
+      "valve_setting_unknown": "Some valves have no preset recorded. Read it under the removed thermostat head.",
+      "weather_override_needed": "Borderline 5–11 °C: apply only with confirmation.",
+      "weather_not_steady": "The outdoor temperature has not been steady over a day yet."
+    },
+    "throttle": "{{room}}: {{parameter}} {{from}} → {{to}}",
+    "undersized": "{{rooms}}: stays too cold with the valve fully open. The emitter or the pipe cross-section is probably too small.",
+    "undersizedChoice": "Choose: raise the supply slightly (and keep throttling the other rooms) or note the room for a later replacement.",
+    "markUndersized": "Note for replacement",
+    "undersizedMarked": "Noted for replacement",
+    "unmarkUndersized": "Remove note",
+    "override": "I confirm: change despite borderline weather",
+    "applyChange": "Apply",
+    "applied": "Applied and logged.",
+    "beforeChange": "Before every change, note the current value – the app logs old and new value with the time.",
+    "manualChange": "Change value manually",
+    "newValue": "New value",
+    "note": "Note",
+    "rooms": "Room feedback",
+    "roomsHint": "How does the room feel? With thermostats fully open.",
+    "valvesOpen": "Thermostats fully open",
+    "lastFeedback": "last {{feedback}}, {{time}}",
+    "measured": "measured",
+    "log": "Change log",
+    "logEmpty": "No changes yet.",
+    "rollback": "Roll back",
+    "markStable": "Mark as stable",
+    "stable": "stable",
+    "rolledBack": "rolled back",
+    "gateOverride": "borderline confirmed",
+    "completeTitle": "Complete balancing",
+    "completeReady": "All rooms reach their target temperature with valves fully open.",
+    "complete": "Complete balancing",
+    "completedTitle": "Balancing completed",
+    "completedText": "Now refit the thermostat heads and set the desired temperature. From now on the thermostats only compensate external heat (sun, oven); a control deviation of 1 to 2 K is normal.",
+    "error": {
+      "weather_gate": "The weather does not allow this change right now.",
+      "conflict": "The value has been changed meanwhile (now {{value}}). Please reload.",
+      "changed_since": "The value was changed again since (now {{value}}). Roll back the newer change first.",
+      "already_rolled_back": "This change has already been rolled back.",
+      "process_not_active": "The balancing is not active.",
+      "other_process_active": "Another balancing is already running for this house.",
+      "not_ready": "Not all rooms are perfectly heated yet.",
+      "setting_above_scale": "The preset is above the maximum of the scale.",
+      "forbidden": "You do not have permission for this.",
+      "generic": "The action failed."
+    },
+    "changeTarget": "What to change"
   }
 }

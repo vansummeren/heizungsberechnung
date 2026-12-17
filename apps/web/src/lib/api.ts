@@ -1,9 +1,24 @@
-import type { Me } from '@hb/shared';
+import type {
+  Circuit,
+  Emitter,
+  Generator,
+  HouseDetail,
+  HouseSummary,
+  InsulationGrade,
+  Me,
+  NewChange,
+  NewObservation,
+  NewReading,
+  ProcessState,
+  ProcessSummary,
+  Room,
+} from '@hb/shared';
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly details: Record<string, unknown> = {},
   ) {
     super(`${status} ${code}`);
   }
@@ -15,18 +30,28 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
   });
+  if (res.status === 204) return undefined as T;
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new ApiError(res.status, body.error ?? 'unknown');
+    const body = (await res.json().catch(() => ({}))) as { error?: string; details?: Record<string, unknown> };
+    throw new ApiError(res.status, body.error ?? 'unknown', body.details);
   }
   return (await res.json()) as T;
 }
+
+const get = <T>(path: string) => request<T>(`/api/v1${path}`);
+const send = <T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) =>
+  request<T>(`/api/v1${path}`, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+
+type GeneratorInput = Omit<Generator, 'id'>;
+type CircuitInput = Partial<Omit<Circuit, 'id' | 'status' | 'version'>> & { name: string };
+type RoomInput = Partial<Omit<Room, 'id' | 'emitters' | 'undersizedSuspect' | 'undersizedNote'>> & { name: string };
+type EmitterInput = Partial<Omit<Emitter, 'id' | 'roomId' | 'version'>> & Pick<Emitter, 'type'>;
 
 export const api = {
   /** null when not logged in. */
   async me(): Promise<Me | null> {
     try {
-      return await request<Me>('/api/v1/me');
+      return await get<Me>('/me');
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return null;
       throw e;
@@ -36,6 +61,42 @@ export const api = {
     const { redirectTo } = await request<{ redirectTo: string }>('/auth/logout', { method: 'POST' });
     return redirectTo;
   },
+
+  houses: () => get<HouseSummary[]>('/houses'),
+  house: (id: string) => get<HouseDetail>(`/houses/${id}`),
+  createHouse: (b: { name: string; insulationGrade: InsulationGrade | null }) => send<HouseDetail>('POST', '/houses', b),
+  updateHouse: (id: string, b: { name?: string; insulationGrade?: InsulationGrade | null }) =>
+    send<HouseDetail>('PATCH', `/houses/${id}`, b),
+
+  addGenerator: (houseId: string, b: GeneratorInput) => send<HouseDetail>('POST', `/houses/${houseId}/generators`, b),
+  updateGenerator: (id: string, b: Partial<GeneratorInput>) => send<HouseDetail>('PATCH', `/generators/${id}`, b),
+  deleteGenerator: (id: string) => send<HouseDetail>('DELETE', `/generators/${id}`),
+
+  addCircuit: (houseId: string, b: CircuitInput) => send<HouseDetail>('POST', `/houses/${houseId}/circuits`, b),
+  updateCircuit: (id: string, b: Partial<CircuitInput>) => send<HouseDetail>('PATCH', `/circuits/${id}`, b),
+  deleteCircuit: (id: string) => send<HouseDetail>('DELETE', `/circuits/${id}`),
+
+  addRoom: (houseId: string, b: RoomInput) => send<HouseDetail>('POST', `/houses/${houseId}/rooms`, b),
+  updateRoom: (id: string, b: Partial<RoomInput>) => send<HouseDetail>('PATCH', `/rooms/${id}`, b),
+  deleteRoom: (id: string) => send<HouseDetail>('DELETE', `/rooms/${id}`),
+
+  addEmitter: (roomId: string, b: EmitterInput) => send<HouseDetail>('POST', `/rooms/${roomId}/emitters`, b),
+  updateEmitter: (id: string, b: Partial<EmitterInput>) => send<HouseDetail>('PATCH', `/emitters/${id}`, b),
+  deleteEmitter: (id: string) => send<HouseDetail>('DELETE', `/emitters/${id}`),
+
+  createProcess: (houseId: string, b: { name: string; settlingDays?: number }) =>
+    send<ProcessSummary>('POST', `/houses/${houseId}/processes`, b),
+  process: (id: string) => get<ProcessState>(`/processes/${id}`),
+  thermostatsOpened: (id: string) => send<ProcessState>('POST', `/processes/${id}/thermostats-opened`),
+  completeProcess: (id: string, force = false) => send<ProcessState>('POST', `/processes/${id}/complete`, { force }),
+  addReading: (id: string, b: NewReading) => send<ProcessState>('POST', `/processes/${id}/readings`, b),
+  addObservation: (id: string, b: NewObservation) => send<ProcessState>('POST', `/processes/${id}/observations`, b),
+  addChange: (id: string, b: NewChange) => send<ProcessState>('POST', `/processes/${id}/changes`, b),
+  rollback: (id: string, changeId: string) =>
+    send<ProcessState>('POST', `/processes/${id}/changes/${changeId}/rollback`, { id: crypto.randomUUID() }),
+  markStable: (id: string, changeId: string) => send<ProcessState>('POST', `/processes/${id}/changes/${changeId}/stable`),
+  setUndersized: (id: string, roomId: string, suspect: boolean) =>
+    send<ProcessState>('POST', `/processes/${id}/rooms/${roomId}/undersized`, { suspect }),
 };
 
 export function loginUrl(returnTo = window.location.pathname + window.location.search): string {
