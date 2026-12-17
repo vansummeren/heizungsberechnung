@@ -22,6 +22,13 @@ import { Badge, Button, Card, Explain, Field, Input, Notice, Select } from '../c
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 
+// Every card's mutation returns the whole house. Responses can arrive out of
+// order (two cards saved in quick succession), so only the response to the
+// most recently started mutation that has come back so far is applied; an
+// older one arriving later would drop the newer change from the screen.
+let started = 0;
+let applied = 0;
+
 /** Runs a mutation that returns the new house, shows errors inline. */
 function useMutation(setHouse: (h: HouseDetail) => void) {
   const { t } = useTranslation();
@@ -30,8 +37,13 @@ function useMutation(setHouse: (h: HouseDetail) => void) {
   const run = async (fn: () => Promise<HouseDetail>): Promise<boolean> => {
     setBusy(true);
     setError(null);
+    const seq = ++started;
     try {
-      setHouse(await fn());
+      const house = await fn();
+      if (seq > applied) {
+        applied = seq;
+        setHouse(house);
+      }
       return true;
     } catch (e) {
       setError(errorText(t, e));

@@ -1,16 +1,23 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The main flow on a phone: set up a house, start balancing, record the weather,
 // give feedback, change a value, roll it back. Recommendation timing (settling days)
 // is covered by the API tests; this checks that the screens work together.
 
+/** Clicks and waits until the change it sends has been answered. */
+async function submit(page: Page, button: Locator) {
+  const answered = page.waitForResponse((r) => r.url().includes('/api/') && r.request().method() !== 'GET');
+  await button.click();
+  expect((await answered).ok()).toBe(true);
+}
+
 async function addRoom(page: Page, room: string, floor: string, setting: string) {
   await page.getByLabel('Raum', { exact: true }).fill(room);
   await page.getByLabel('Geschoss').fill(floor);
-  await page.getByRole('button', { name: 'Raum hinzufügen' }).click();
+  await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }));
   const row = page.locator('li', { hasText: room }).first();
   await row.getByLabel('Voreinstellung').fill(setting);
-  await row.getByRole('button', { name: 'Hinzufügen' }).click();
+  await submit(page, row.getByRole('button', { name: 'Hinzufügen' }));
   await expect(row.getByText(`Voreinstellung ${setting} / 6`)).toBeVisible();
 }
 
@@ -28,10 +35,9 @@ test('set up a house and run a balancing round', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Haus anlegen' }).click();
   await expect(page.getByRole('heading', { name: house })).toBeVisible();
   await page.getByLabel('Hersteller').fill('Testkessel');
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await submit(page, page.getByRole('button', { name: 'Speichern' }));
   await page.getByLabel('Bezeichnung', { exact: true }).fill('Heizkörper');
-  await page.getByRole('button', { name: 'Heizkreis hinzufügen' }).click();
-  await expect(page.getByText('Steigung').first()).toBeVisible();
+  await submit(page, page.getByRole('button', { name: 'Heizkreis hinzufügen' }));
   await addRoom(page, 'Wohnzimmer', 'EG', '6');
   await addRoom(page, 'Küche', 'EG', '4');
 
