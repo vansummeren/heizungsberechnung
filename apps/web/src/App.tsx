@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react';
+import { Route, Routes } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import type { Me } from '@hb/shared';
+import { api } from './lib/api';
+import { Layout } from './components/Layout';
+import { LoginScreen } from './components/LoginScreen';
+import { Home } from './pages/Home';
+
+type SessionState = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'user'; me: Me } | { kind: 'error' };
+
+export function App() {
+  const { t } = useTranslation();
+  const [session, setSession] = useState<SessionState>({ kind: 'loading' });
+
+  useEffect(() => {
+    api
+      .me()
+      .then((me) => setSession(me ? { kind: 'user', me } : { kind: 'anonymous' }))
+      .catch(() => setSession({ kind: 'error' }));
+  }, []);
+
+  if (session.kind === 'loading') return null;
+  if (session.kind === 'anonymous') return <LoginScreen />;
+  if (session.kind === 'error') {
+    return <p className="p-6 text-ink-muted">{t('error.offline')}</p>;
+  }
+
+  return (
+    <Layout me={session.me}>
+      <Routes>
+        <Route path="*" element={<Home />} />
+      </Routes>
+    </Layout>
+  );
+}

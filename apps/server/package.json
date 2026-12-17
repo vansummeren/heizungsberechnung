@@ -1,0 +1,30 @@
+{
+  "name": "@hb/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/static": "^11.0.0",
+    "@hb/shared": "^0.1.0",
+    "fastify": "^5.12.10",
+    "openid-client": "^6.9.1",
+    "postgres": "^3.4.11",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "jose": "^6.3.1",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}

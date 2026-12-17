@@ -1,0 +1,27 @@
+{
+  "app": {
+    "name": "Heizungsabgleich",
+    "tagline": "Thermischer Abgleich und Heizkurven-Optimierung, Schritt für Schritt."
+  },
+  "auth": {
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "loginHint": "Die Anmeldung erfolgt über Ihr zentrales Benutzerkonto.",
+    "loggedInAs": "Angemeldet als {{name}}",
+    "errors": {
+      "idp_unavailable": "Der Anmeldedienst ist im Moment nicht erreichbar. Bitte versuchen Sie es in ein paar Minuten erneut.",
+      "access_denied": "Ihr Benutzerkonto hat keinen Zugang zu dieser Anwendung.",
+      "login_expired": "Die Anmeldung hat zu lange gedauert. Bitte melden Sie sich erneut an.",
+      "login_failed": "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+    }
+  },
+  "home": {
+    "title": "Ihre Häuser",
+    "empty": "Noch keine Häuser erfasst.",
+    "emptyHint": "Im nächsten Schritt legen Sie Ihr Haus mit Wärmeerzeuger, Heizkreisen und Räumen an."
+  },
+  "error": {
+    "generic": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu.",
+    "offline": "Keine Verbindung zum Server."
+  }
+}

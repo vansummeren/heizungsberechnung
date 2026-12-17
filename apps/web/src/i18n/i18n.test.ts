@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import deCH from './locales/de-CH.json';
+import en from './locales/en.json';
+import { formatSlope, formatTemp } from '../lib/format';
+
+function keys(obj: object, prefix = ''): string[] {
+  return Object.entries(obj).flatMap(([k, v]) =>
+    typeof v === 'object' && v !== null ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`],
+  );
+}
+function values(obj: object): string[] {
+  return Object.values(obj).flatMap((v) => (typeof v === 'object' && v !== null ? values(v) : [String(v)]));
+}
+
+describe('locales', () => {
+  it('have the same keys in every language', () => {
+    expect(keys(en).sort()).toEqual(keys(deCH).sort());
+  });
+
+  it('use Swiss spelling (no ß) in de-CH', () => {
+    expect(values(deCH).filter((v) => v.includes('ß'))).toEqual([]);
+  });
+});
+
+describe('number formatting', () => {
+  it('formats temperatures with tabular-friendly minus and unit', () => {
+    expect(formatTemp(20.5)).toBe('20.5 °C');
+    expect(formatTemp(-10)).toBe('−10.0 °C');
+    expect(formatTemp(null)).toBe('–');
+  });
+
+  it('formats slopes with two decimals', () => {
+    expect(formatSlope(1.4)).toBe('1.40');
+  });
+});

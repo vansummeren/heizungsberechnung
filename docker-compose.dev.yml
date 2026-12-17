@@ -1,0 +1,13 @@
+# Local development database. Start with: docker compose -f docker-compose.dev.yml up -d
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hb
+      POSTGRES_PASSWORD: hb
+      POSTGRES_DB: hb
+    ports: ['5432:5432']
+    volumes:
+      - db:/var/lib/postgresql/data
+volumes:
+  db:
