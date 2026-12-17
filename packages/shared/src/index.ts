@@ -58,6 +58,20 @@ export type ChangeTargetType = (typeof CHANGE_TARGET_TYPES)[number];
 export const CHANGE_PARAMETERS = ['slope', 'shift', 'valve_setting', 'flow_l_min'] as const;
 export type ChangeParameter = (typeof CHANGE_PARAMETERS)[number];
 
+/** Why a change was made (change_logs.reason). The engine reads some of them back. */
+export const CHANGE_REASONS = [
+  'manual',
+  'lower_shift',
+  'limit_found',
+  'slope_down',
+  'slope_up',
+  'open_valve',
+  'throttle',
+  'undersized_raise',
+  'rollback',
+] as const;
+export type ChangeReason = (typeof CHANGE_REASONS)[number];
+
 /** Codes in /?loginError=… after a failed login; the login screen explains each. */
 export const LOGIN_ERRORS = ['idp_unavailable', 'access_denied', 'login_expired', 'login_failed'] as const;
 export type LoginError = (typeof LOGIN_ERRORS)[number];
@@ -73,3 +87,5 @@ export interface HealthStatus {
   status: 'ok' | 'error';
   checks?: Record<string, 'ok' | 'error'>;
 }
+
+export * from './engine/index.js';
