@@ -7,7 +7,7 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "dev:server": "npm run dev -w @hb/server",
@@ -17,6 +17,6 @@
     "test": "npm run test --workspaces --if-present"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "typescript": "7.0.2"
   }
 }

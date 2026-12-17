@@ -2,7 +2,7 @@
 # One image: Fastify API/BFF that also serves the built web app.
 
 # Pinned by version and digest (D-26); Renovate keeps both current.
-FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
+FROM node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
@@ -18,7 +18,7 @@ RUN npm run build
 FROM build AS deps
 RUN npm prune --omit=dev
 
-FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+FROM node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3
 ENV NODE_ENV=production \
     PORT=3000 \
     WEB_DIST_PATH=/app/apps/web/dist \
