@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Heating balancing",
-    "tagline": "Thermal balancing and heating-curve optimisation, step by step."
+    "tagline": "Thermal balancing and heating-curve optimisation, step by step.",
+    "version": "Version {{version}}"
   },
   "auth": {
     "login": "Sign in",

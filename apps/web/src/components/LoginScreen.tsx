@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { LOGIN_ERRORS, type LoginError } from '@hb/shared';
 import { loginUrl } from '../lib/api';
+import { AppVersion } from './AppVersion';
 
 function loginErrorFromUrl(): LoginError | null {
   const code = new URLSearchParams(window.location.search).get('loginError');
@@ -32,6 +33,7 @@ export function LoginScreen() {
         </a>
         <p className="text-sm text-ink-muted">{t('auth.loginHint')}</p>
       </div>
+      <AppVersion />
     </main>
   );
 }

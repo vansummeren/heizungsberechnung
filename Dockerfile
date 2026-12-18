@@ -11,7 +11,10 @@ COPY apps/web/package.json apps/web/
 RUN npm ci
 COPY packages packages
 COPY apps apps
-RUN npm run build
+# Version shown in the UI (D-31). CI passes the release version (X.Y.Z) or sha-<commit>.
+# Declared after npm ci so a new version does not invalidate the dependency layer.
+ARG APP_VERSION=dev
+RUN VITE_APP_VERSION="$APP_VERSION" npm run build
 
 # Server runtime dependencies only. The web app's packages are devDependencies (they
 # end up in the static bundle), so pruning leaves just what the server needs.

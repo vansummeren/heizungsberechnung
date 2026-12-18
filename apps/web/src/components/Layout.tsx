@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Me } from '@hb/shared';
 import { api } from '../lib/api';
+import { AppVersion } from './AppVersion';
 import { ThemeSwitch } from './ThemeSwitch';
 
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
@@ -33,6 +34,9 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <footer className="mx-auto max-w-5xl px-4 pb-6">
+        <AppVersion />
+      </footer>
     </div>
   );
 }

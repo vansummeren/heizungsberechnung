@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Heizungsabgleich",
-    "tagline": "Thermischer Abgleich und Heizkurven-Optimierung, Schritt für Schritt."
+    "tagline": "Thermischer Abgleich und Heizkurven-Optimierung, Schritt für Schritt.",
+    "version": "Version {{version}}"
   },
   "auth": {
     "login": "Anmelden",
