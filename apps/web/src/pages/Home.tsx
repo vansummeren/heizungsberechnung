@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { INSULATION_GRADES, type InsulationGrade } from '@hb/shared';
+import { INSULATION_GRADES, type DueItem, type InsulationGrade } from '@hb/shared';
 import { api } from '../lib/api';
 import { errorText } from '../lib/errors';
+import { formatDayTime } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Field, Input, Notice, Select } from '../components/ui';
 
@@ -30,6 +31,8 @@ export function Home() {
 
   return (
     <div className="space-y-6">
+      <DueList />
+
       <h1 className="text-2xl font-semibold tracking-tight">{t('home.title')}</h1>
 
       {houses.data && houses.data.length > 0 && (
@@ -85,5 +88,49 @@ export function Home() {
         {error && <div className="mt-3"><Notice tone="warm">{error}</Notice></div>}
       </Card>
     </div>
+  );
+}
+
+/** D-12, D-34: what is due across all processes the person can work on, most urgent first. */
+function DueList() {
+  const { t } = useTranslation();
+  const due = useResource(() => api.due(), []);
+  if (!due.data || due.data.length === 0) return null;
+  const now = new Date();
+
+  return (
+    <Card title={t('due.title')}>
+      <ul className="divide-y divide-hairline">
+        {due.data.map((d) => (
+          <DueRow key={d.processId} item={d} now={now} />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function DueRow({ item, now }: { item: DueItem; now: Date }) {
+  const { t } = useTranslation();
+  const isNow = new Date(item.at) <= now;
+  // Waiting and weather are information, not tasks.
+  const muted = item.kind === 'wait' || item.kind === 'too_warm';
+  const text = item.kind === 'give_feedback' ? t('due.give_feedback', { count: item.rooms ?? 0 }) : t(`due.${item.kind}`);
+
+  return (
+    <li>
+      <Link to={`/abgleich/${item.processId}`} className="flex items-start justify-between gap-3 py-2 hover:underline">
+        <span className="min-w-0">
+          <span className={muted ? 'text-ink-muted' : 'font-medium'}>{text}</span>
+          <span className="block truncate text-xs text-ink-muted">
+            {item.houseName} · {item.processName}
+          </span>
+        </span>
+        {item.kind !== 'too_warm' && (
+          <span className={`num shrink-0 text-sm ${isNow ? 'font-medium text-perfect' : 'text-ink-muted'}`}>
+            {isNow ? t('due.now') : t('due.from', { date: formatDayTime(item.at) })}
+          </span>
+        )}
+      </Link>
+    </li>
   );
 }

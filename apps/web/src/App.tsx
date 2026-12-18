@@ -7,6 +7,7 @@ import { Layout } from './components/Layout';
 import { LoginScreen } from './components/LoginScreen';
 import { Home } from './pages/Home';
 import { House } from './pages/House';
+import { Invite } from './pages/Invite';
 import { Process } from './pages/Process';
 
 type SessionState = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'user'; me: Me } | { kind: 'error' };
@@ -33,6 +34,7 @@ export function App() {
       <Routes>
         <Route path="/haus/:id" element={<House />} />
         <Route path="/abgleich/:pid" element={<Process />} />
+        <Route path="/einladung/:token" element={<Invite />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </Layout>

@@ -4,12 +4,16 @@ import { useTranslation } from 'react-i18next';
 import {
   EMITTER_TYPES,
   GENERATOR_TYPES,
+  INSULATION_GRADES,
   SUPPLY_LEVELS,
   VALVE_TYPES,
   suggestedStartSlope,
+  type Circuit,
+  type Emitter,
   type EmitterType,
   type GeneratorType,
   type HouseDetail,
+  type InsulationGrade,
   type Room,
   type SupplyLevel,
   type ValveType,
@@ -19,8 +23,18 @@ import { errorText } from '../lib/errors';
 import { formatDateTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Input, Notice, Select } from '../components/ui';
+import { SharingCard } from '../components/SharingCard';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
+const str = (n: number | null | undefined): string => (n == null ? '' : String(n));
+
+/** The fields of `after` that differ from `before`: an edit sends only what changed (D-32). */
+function changes<V extends object>(before: { [K in keyof V]?: unknown }, after: V): Partial<V> {
+  return Object.fromEntries(Object.entries(after).filter(([k, v]) => before[k as keyof V] !== v)) as Partial<V>;
+}
+
+/** Curve, valve and circuit assignment belong to the change log while a process runs (FR-02). */
+const hasActiveProcess = (house: HouseDetail) => house.processes.some((p) => p.status === 'active');
 
 // Every card's mutation returns the whole house. Responses can arrive out of
 // order (two cards saved in quick succession), so only the response to the
@@ -28,6 +42,8 @@ const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.r
 // older one arriving later would drop the newer change from the screen.
 let started = 0;
 let applied = 0;
+
+type Mutation = ReturnType<typeof useMutation>;
 
 /** Runs a mutation that returns the new house, shows errors inline. */
 function useMutation(setHouse: (h: HouseDetail) => void) {
@@ -99,10 +115,12 @@ export function House() {
           </div>
         )}
       </div>
+      {canEdit && <DetailsCard key={`d${round}`} house={h} setHouse={house.set} />}
       <Processes house={h} />
       <GeneratorCard key={`g${round}`} house={h} setHouse={house.set} canEdit={canEdit} />
       <CircuitsCard key={`c${round}`} house={h} setHouse={house.set} canEdit={canEdit} />
       <RoomsCard key={`r${round}`} house={h} setHouse={house.set} canEdit={canEdit} />
+      <SharingCard key={`s${round}`} house={h} canEdit={canEdit} />
     </div>
   );
 }
@@ -215,38 +233,220 @@ function GeneratorCard({ house, setHouse, canEdit }: { house: HouseDetail; setHo
   );
 }
 
+// ---------------------------------------------------------------- house details
+
+function DetailsCard({ house, setHouse }: { house: HouseDetail; setHouse: (h: HouseDetail) => void }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const m = useMutation(setHouse);
+  const [name, setName] = useState(house.name);
+  const [insulation, setInsulation] = useState<InsulationGrade | ''>(house.insulationGrade ?? '');
+  const [error, setError] = useState<string | null>(null);
+
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const body = changes({ name: house.name, insulationGrade: house.insulationGrade }, { name: name.trim(), insulationGrade: insulation || null });
+    if (Object.keys(body).length > 0) void m.run(() => api.updateHouse(house.id, body));
+  };
+
+  const remove = async () => {
+    if (!window.confirm(t('house.archiveConfirm', { name: house.name }))) return;
+    try {
+      await api.deleteHouse(house.id);
+      navigate('/');
+    } catch (err) {
+      setError(errorText(t, err));
+    }
+  };
+
+  return (
+    <Card title={t('house.details')}>
+      <form onSubmit={save} className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+        <Field label={t('house.houseName')}>
+          {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />}
+        </Field>
+        <Field label={t('home.insulation')}>
+          {(id) => (
+            <Select id={id} value={insulation} onChange={(e) => setInsulation(e.target.value as InsulationGrade | '')}>
+              <option value="">–</option>
+              {INSULATION_GRADES.map((g) => (
+                <option key={g} value={g}>
+                  {t(`enums.insulation.${g}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Button type="submit" variant="primary" disabled={m.busy || !name.trim()}>
+          {t('common.save')}
+        </Button>
+      </form>
+      <div className="mt-4 border-t border-hairline pt-4">
+        <Button variant="danger" onClick={() => void remove()}>
+          {t('house.archive')}
+        </Button>
+      </div>
+      {(m.error ?? error) && <div className="mt-2"><Notice tone="warm">{m.error ?? error}</Notice></div>}
+    </Card>
+  );
+}
+
 // ---------------------------------------------------------------- circuits
+
+interface CircuitValues {
+  name: string;
+  supplyLevel: SupplyLevel;
+  slope: number | null;
+  shift: number | null;
+  shiftStep: number;
+  slopeLabel: string | null;
+  shiftLabel: string | null;
+  minSupplyTempC: number | null;
+}
+
+const NEW_CIRCUIT: CircuitValues = {
+  name: '',
+  supplyLevel: 'high',
+  slope: null,
+  shift: 0,
+  shiftStep: 3,
+  slopeLabel: null,
+  shiftLabel: null,
+  minSupplyTempC: null,
+};
+
+/** Add and edit form for a circuit. On add, an empty slope takes the suggested start value. */
+function CircuitForm({
+  initial,
+  house,
+  isNew,
+  locked,
+  busy,
+  onSubmit,
+  onCancel,
+}: {
+  initial: CircuitValues;
+  house: HouseDetail;
+  isNew: boolean;
+  locked: boolean;
+  busy: boolean;
+  onSubmit: (v: CircuitValues) => void;
+  onCancel?: () => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(initial.name);
+  const [supplyLevel, setSupplyLevel] = useState<SupplyLevel>(initial.supplyLevel);
+  const suggestion = suggestedStartSlope(supplyLevel === 'low' ? 'underfloor' : 'radiator', house.insulationGrade);
+  const [slope, setSlope] = useState(str(initial.slope));
+  const [shift, setShift] = useState(str(initial.shift));
+  const [shiftStep, setShiftStep] = useState(str(initial.shiftStep));
+  const [slopeLabel, setSlopeLabel] = useState(initial.slopeLabel ?? '');
+  const [shiftLabel, setShiftLabel] = useState(initial.shiftLabel ?? '');
+  const [minSupply, setMinSupply] = useState(str(initial.minSupplyTempC));
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    onSubmit({
+      name: name.trim(),
+      supplyLevel,
+      slope: isNew ? (toNum(slope) ?? suggestion) : toNum(slope),
+      shift: toNum(shift),
+      shiftStep: toNum(shiftStep) ?? 3,
+      slopeLabel: slopeLabel.trim() || null,
+      shiftLabel: shiftLabel.trim() || null,
+      minSupplyTempC: toNum(minSupply),
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3">
+      <Field label={t('house.circuitName')}>
+        {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Heizkörper" />}
+      </Field>
+      <Field label={t('house.supplyLevel')}>
+        {(id) => (
+          <Select id={id} value={supplyLevel} onChange={(e) => setSupplyLevel(e.target.value as SupplyLevel)}>
+            {SUPPLY_LEVELS.map((x) => (
+              <option key={x} value={x}>
+                {t(`enums.supply.${x}`)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={t('house.minSupplyTemp')} hint={t('house.minSupplyTempHint')}>
+        {(id) => <Input id={id} type="number" step="1" min="10" max="90" value={minSupply} onChange={(e) => setMinSupply(e.target.value)} />}
+      </Field>
+      <Field
+        label={`${t('terms.slope')} (${t('terms.slopeSynonyms')})`}
+        hint={isNew ? t('house.suggestedSlope', { value: formatSlope(suggestion) }) : undefined}
+      >
+        {(id) => (
+          <Input
+            id={id}
+            type="number"
+            step="0.05"
+            min="0"
+            max="5"
+            value={slope}
+            disabled={locked}
+            placeholder={isNew ? formatSlope(suggestion) : undefined}
+            onChange={(e) => setSlope(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field label={`${t('terms.shift')} (${t('terms.shiftSynonyms')})`}>
+        {(id) => <Input id={id} type="number" step="0.5" min="-30" max="30" value={shift} disabled={locked} onChange={(e) => setShift(e.target.value)} />}
+      </Field>
+      <Field label={t('house.shiftStep')}>
+        {(id) => <Input id={id} type="number" step="0.5" min="0.5" max="10" value={shiftStep} onChange={(e) => setShiftStep(e.target.value)} />}
+      </Field>
+      {locked && (
+        <div className="sm:col-span-3">
+          <Notice>{t('house.curveLocked')}</Notice>
+        </div>
+      )}
+      <Field label={t('house.slopeLabel')} hint={t('common.optional')}>
+        {(id) => <Input id={id} value={slopeLabel} onChange={(e) => setSlopeLabel(e.target.value)} maxLength={60} placeholder="Neigung" />}
+      </Field>
+      <Field label={t('house.shiftLabel')} hint={t('common.optional')}>
+        {(id) => <Input id={id} value={shiftLabel} onChange={(e) => setShiftLabel(e.target.value)} maxLength={60} placeholder="Niveau" />}
+      </Field>
+      <div className="flex items-end gap-2">
+        <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
+          {isNew ? t('house.addCircuit') : t('common.save')}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {t('common.cancel')}
+          </Button>
+        )}
+      </div>
+      {isNew && (
+        <div className="grid gap-1 sm:col-span-3">
+          <Explain term={t('terms.slope')}>{t('terms.slopeHelp')}</Explain>
+          <Explain term={t('terms.shift')}>{t('terms.shiftHelp')}</Explain>
+        </div>
+      )}
+    </form>
+  );
+}
 
 function CircuitsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHouse: (h: HouseDetail) => void; canEdit: boolean }) {
   const { t } = useTranslation();
   const m = useMutation(setHouse);
-  const [name, setName] = useState('');
-  const [supplyLevel, setSupplyLevel] = useState<SupplyLevel>('high');
-  const suggestion = suggestedStartSlope(supplyLevel === 'low' ? 'underfloor' : 'radiator', house.insulationGrade);
-  const [slope, setSlope] = useState('');
-  const [shift, setShift] = useState('0');
-  const [shiftStep, setShiftStep] = useState('3');
-  const [slopeLabel, setSlopeLabel] = useState('');
-  const [shiftLabel, setShiftLabel] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  // A new key empties the add form after a successful add.
+  const [addRound, setAddRound] = useState(0);
+  const locked = hasActiveProcess(house);
 
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
-    const ok = await m.run(() =>
-      api.addCircuit(house.id, {
-        name,
-        supplyLevel,
-        slope: toNum(slope) ?? suggestion,
-        shift: toNum(shift),
-        shiftStep: toNum(shiftStep) ?? 3,
-        slopeLabel: slopeLabel || null,
-        shiftLabel: shiftLabel || null,
-        sortOrder: house.circuits.length,
-      }),
-    );
-    if (ok) {
-      setName('');
-      setSlope('');
-    }
+  const add = async (v: CircuitValues) => {
+    if (await m.run(() => api.addCircuit(house.id, { ...v, sortOrder: house.circuits.length }))) setAddRound((n) => n + 1);
+  };
+
+  const update = async (c: Circuit, v: CircuitValues) => {
+    const body = changes(c, v);
+    if (Object.keys(body).length === 0 || (await m.run(() => api.updateCircuit(c.id, body)))) setEditingId(null);
   };
 
   return (
@@ -256,72 +456,53 @@ function CircuitsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHou
         <p className="text-sm text-ink-muted">{t('house.noCircuits')}</p>
       ) : (
         <ul className="divide-y divide-hairline">
-          {house.circuits.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-              <div>
-                <div className="font-medium">{c.name}</div>
-                <div className="text-xs text-ink-muted">{t(`enums.supply.${c.supplyLevel}`)}</div>
-              </div>
-              <div className="num flex gap-4 text-sm">
-                <span>
-                  {c.slopeLabel ?? t('terms.slope')} <strong>{formatSlope(c.slope)}</strong>
-                </span>
-                <span>
-                  {c.shiftLabel ?? t('terms.shift')} <strong>{formatNumber(c.shift, true)}</strong>
-                </span>
-                {canEdit && (
-                  <Button variant="danger" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteCircuit(c.id))}>
-                    {t('common.delete')}
-                  </Button>
-                )}
-              </div>
-            </li>
-          ))}
+          {house.circuits.map((c) =>
+            canEdit && editingId === c.id ? (
+              <li key={c.id} className="py-3">
+                <CircuitForm
+                  initial={c}
+                  house={house}
+                  isNew={false}
+                  locked={locked}
+                  busy={m.busy}
+                  onSubmit={(v) => void update(c, v)}
+                  onCancel={() => setEditingId(null)}
+                />
+              </li>
+            ) : (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <div>
+                  <div className="font-medium">{c.name}</div>
+                  <div className="text-xs text-ink-muted">{t(`enums.supply.${c.supplyLevel}`)}</div>
+                </div>
+                <div className="num flex flex-wrap items-center gap-4 text-sm">
+                  <span>
+                    {c.slopeLabel ?? t('terms.slope')} <strong>{formatSlope(c.slope)}</strong>
+                  </span>
+                  <span>
+                    {c.shiftLabel ?? t('terms.shift')} <strong>{formatNumber(c.shift, true)}</strong>
+                  </span>
+                  {canEdit && (
+                    <span className="flex gap-1">
+                      <Button variant="secondary" className="min-h-8 px-2" onClick={() => setEditingId(c.id)}>
+                        {t('house.change')}
+                      </Button>
+                      <Button variant="danger" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteCircuit(c.id))}>
+                        {t('common.delete')}
+                      </Button>
+                    </span>
+                  )}
+                </div>
+              </li>
+            ),
+          )}
         </ul>
       )}
 
       {canEdit && (
-        <form onSubmit={add} className="mt-4 grid gap-3 border-t border-hairline pt-4 sm:grid-cols-3">
-          <Field label={t('house.circuitName')}>
-            {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} required placeholder="Heizkörper" />}
-          </Field>
-          <Field label={t('house.supplyLevel')}>
-            {(id) => (
-              <Select id={id} value={supplyLevel} onChange={(e) => setSupplyLevel(e.target.value as SupplyLevel)}>
-                {SUPPLY_LEVELS.map((x) => (
-                  <option key={x} value={x}>
-                    {t(`enums.supply.${x}`)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label={`${t('terms.slope')} (${t('terms.slopeSynonyms')})`} hint={t('house.suggestedSlope', { value: formatSlope(suggestion) })}>
-            {(id) => <Input id={id} type="number" step="0.05" min="0" max="5" value={slope} placeholder={formatSlope(suggestion)} onChange={(e) => setSlope(e.target.value)} />}
-          </Field>
-          <Field label={`${t('terms.shift')} (${t('terms.shiftSynonyms')})`}>
-            {(id) => <Input id={id} type="number" step="0.5" value={shift} onChange={(e) => setShift(e.target.value)} />}
-          </Field>
-          <Field label={t('house.shiftStep')}>
-            {(id) => <Input id={id} type="number" step="0.5" min="0.5" value={shiftStep} onChange={(e) => setShiftStep(e.target.value)} />}
-          </Field>
-          <div />
-          <Field label={t('house.slopeLabel')} hint={t('common.optional')}>
-            {(id) => <Input id={id} value={slopeLabel} onChange={(e) => setSlopeLabel(e.target.value)} placeholder="Neigung" />}
-          </Field>
-          <Field label={t('house.shiftLabel')} hint={t('common.optional')}>
-            {(id) => <Input id={id} value={shiftLabel} onChange={(e) => setShiftLabel(e.target.value)} placeholder="Niveau" />}
-          </Field>
-          <div className="flex items-end">
-            <Button type="submit" variant="primary" disabled={m.busy || !name.trim()}>
-              {t('house.addCircuit')}
-            </Button>
-          </div>
-          <div className="sm:col-span-3 grid gap-1">
-            <Explain term={t('terms.slope')}>{t('terms.slopeHelp')}</Explain>
-            <Explain term={t('terms.shift')}>{t('terms.shiftHelp')}</Explain>
-          </div>
-        </form>
+        <div className="mt-4 border-t border-hairline pt-4">
+          <CircuitForm key={addRound} initial={NEW_CIRCUIT} house={house} isNew locked={false} busy={m.busy} onSubmit={(v) => void add(v)} />
+        </div>
       )}
       {m.error && <div className="mt-2"><Notice tone="warm">{m.error}</Notice></div>}
     </Card>
@@ -330,27 +511,98 @@ function CircuitsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHou
 
 // ---------------------------------------------------------------- rooms
 
+interface RoomValues {
+  name: string;
+  floorLabel: string | null;
+  circuitId: string | null;
+  targetTempC: number;
+}
+
+function RoomForm({
+  initial,
+  house,
+  isNew,
+  locked,
+  busy,
+  onSubmit,
+  onCancel,
+}: {
+  initial: RoomValues;
+  house: HouseDetail;
+  isNew: boolean;
+  locked: boolean;
+  busy: boolean;
+  onSubmit: (v: RoomValues) => void;
+  onCancel?: () => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(initial.name);
+  const [floorLabel, setFloorLabel] = useState(initial.floorLabel ?? '');
+  // Follows the default (e.g. the first circuit, added after the form appeared) until picked.
+  const [circuitChoice, setCircuitId] = useState<string | null>(null);
+  const circuitId = circuitChoice ?? initial.circuitId ?? '';
+  const [target, setTarget] = useState(str(initial.targetTempC));
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    onSubmit({ name: name.trim(), floorLabel: floorLabel.trim() || null, circuitId: circuitId || null, targetTempC: toNum(target) ?? 20 });
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-4">
+      <Field label={t('house.roomName')}>
+        {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Wohnzimmer" />}
+      </Field>
+      <Field label={t('house.floor')}>
+        {(id) => <Input id={id} value={floorLabel} onChange={(e) => setFloorLabel(e.target.value)} maxLength={60} placeholder="EG" />}
+      </Field>
+      <Field label={t('house.circuit')}>
+        {(id) => (
+          <Select id={id} value={circuitId} disabled={locked} onChange={(e) => setCircuitId(e.target.value)}>
+            {house.circuits.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+            <option value="">{t('house.unassigned')}</option>
+          </Select>
+        )}
+      </Field>
+      <Field label={t('house.targetTemp')}>
+        {(id) => <Input id={id} type="number" step="0.5" min="10" max="30" value={target} onChange={(e) => setTarget(e.target.value)} />}
+      </Field>
+      {locked && (
+        <div className="sm:col-span-4">
+          <Notice>{t('house.circuitLocked')}</Notice>
+        </div>
+      )}
+      <div className="flex gap-2 sm:col-span-4">
+        <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
+          {isNew ? t('house.addRoom') : t('common.save')}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {t('common.cancel')}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
 function RoomsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHouse: (h: HouseDetail) => void; canEdit: boolean }) {
   const { t } = useTranslation();
   const m = useMutation(setHouse);
-  const [name, setName] = useState('');
-  const [floorLabel, setFloorLabel] = useState('');
-  const [circuitChoice, setCircuitId] = useState<string | null>(null);
-  const circuitId = circuitChoice ?? house.circuits[0]?.id ?? '';
-  const [target, setTarget] = useState('21');
+  const [addRound, setAddRound] = useState(0);
+  const [lastCircuit, setLastCircuit] = useState<string | null>(null);
+  // The add form keeps the circuit of the previous room: rooms are usually entered circuit by circuit.
+  const defaultCircuit = house.circuits.some((c) => c.id === lastCircuit) ? lastCircuit : (house.circuits[0]?.id ?? null);
 
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
-    const ok = await m.run(() =>
-      api.addRoom(house.id, {
-        name,
-        floorLabel: floorLabel || null,
-        circuitId: circuitId || null,
-        targetTempC: toNum(target) ?? 20,
-        sortOrder: house.rooms.length,
-      }),
-    );
-    if (ok) setName('');
+  const add = async (v: RoomValues) => {
+    if (await m.run(() => api.addRoom(house.id, { ...v, sortOrder: house.rooms.length }))) {
+      setLastCircuit(v.circuitId);
+      setAddRound((n) => n + 1);
+    }
   };
 
   const groups: { key: string; title: string; rooms: Room[] }[] = [
@@ -367,7 +619,7 @@ function RoomsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHouse:
             <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-muted">{g.title}</h3>
             <ul className="divide-y divide-hairline rounded-lg border border-hairline">
               {g.rooms.map((r) => (
-                <RoomRow key={r.id} room={r} canEdit={canEdit} m={m} />
+                <RoomRow key={r.id} room={r} house={house} canEdit={canEdit} m={m} />
               ))}
             </ul>
           </div>
@@ -375,114 +627,129 @@ function RoomsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHouse:
       </div>
 
       {canEdit && (
-        <form onSubmit={add} className="mt-4 grid gap-3 border-t border-hairline pt-4 sm:grid-cols-4">
-          <Field label={t('house.roomName')}>
-            {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} required placeholder="Wohnzimmer" />}
-          </Field>
-          <Field label={t('house.floor')}>
-            {(id) => <Input id={id} value={floorLabel} onChange={(e) => setFloorLabel(e.target.value)} placeholder="EG" />}
-          </Field>
-          <Field label={t('house.circuit')}>
-            {(id) => (
-              <Select id={id} value={circuitId} onChange={(e) => setCircuitId(e.target.value)}>
-                {house.circuits.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-                <option value="">{t('house.unassigned')}</option>
-              </Select>
-            )}
-          </Field>
-          <Field label={t('house.targetTemp')}>
-            {(id) => <Input id={id} type="number" step="0.5" min="10" max="30" value={target} onChange={(e) => setTarget(e.target.value)} />}
-          </Field>
-          <div className="sm:col-span-4">
-            <Button type="submit" variant="primary" disabled={m.busy || !name.trim()}>
-              {t('house.addRoom')}
-            </Button>
-          </div>
-        </form>
+        <div className="mt-4 border-t border-hairline pt-4">
+          <RoomForm
+            key={addRound}
+            initial={{ name: '', floorLabel: null, circuitId: defaultCircuit, targetTempC: 21 }}
+            house={house}
+            isNew
+            locked={false}
+            busy={m.busy}
+            onSubmit={(v) => void add(v)}
+          />
+        </div>
       )}
       {m.error && <div className="mt-2"><Notice tone="warm">{m.error}</Notice></div>}
     </Card>
   );
 }
 
-function RoomRow({ room, canEdit, m }: { room: Room; canEdit: boolean; m: ReturnType<typeof useMutation> }) {
+function RoomRow({ room, house, canEdit, m }: { room: Room; house: HouseDetail; canEdit: boolean; m: Mutation }) {
   const { t } = useTranslation();
+  const locked = hasActiveProcess(house);
+  const [editing, setEditing] = useState(false);
+  const [editingEmitter, setEditingEmitter] = useState<string | null>(null);
   // A room without emitters opens its emitter form as soon as edit mode is on.
   const [openChoice, setOpen] = useState<boolean | null>(null);
   const open = openChoice ?? room.emitters.length === 0;
-  const [type, setType] = useState<EmitterType>('radiator');
-  const [valveType, setValveType] = useState<ValveType>('standard');
-  const [setting, setSetting] = useState('');
-  const [scaleMax, setScaleMax] = useState('6');
-  const [flow, setFlow] = useState('');
+  const [addRound, setAddRound] = useState(0);
 
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
-    const loop = type === 'underfloor_loop';
-    const ok = await m.run(() =>
-      api.addEmitter(room.id, {
-        type,
-        valveType,
-        setting: toNum(setting),
-        scaleMax: loop && !setting ? null : toNum(scaleMax),
-        flowLMin: loop ? toNum(flow) : null,
-      }),
-    );
-    if (ok) {
-      setSetting('');
-      setFlow('');
+  const update = async (v: RoomValues) => {
+    const body = changes(room, v);
+    if (Object.keys(body).length === 0 || (await m.run(() => api.updateRoom(room.id, body)))) setEditing(false);
+  };
+
+  const addEmitter = async (v: EmitterValues) => {
+    if (await m.run(() => api.addEmitter(room.id, v))) {
+      setAddRound((n) => n + 1);
       setOpen(false);
     }
   };
 
+  const updateEmitter = async (e: Emitter, v: EmitterValues) => {
+    const body = changes(e, v);
+    if (Object.keys(body).length === 0 || (await m.run(() => api.updateEmitter(e.id, body)))) setEditingEmitter(null);
+  };
+
   return (
     <li className="p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="font-medium">{room.name}</span>
-          {room.floorLabel && <span className="ml-2 text-sm text-ink-muted">{room.floorLabel}</span>}
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="num text-sm">{formatTemp(room.targetTempC)}</span>
-          {canEdit && (
-            <Button variant="danger" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteRoom(room.id))}>
-              {t('common.delete')}
-            </Button>
-          )}
-        </div>
-      </div>
-      <ul className="mt-1 space-y-1">
-        {room.emitters.length === 0 && <li className="text-sm text-ink-muted">{t('house.noEmitters')}</li>}
-        {room.emitters.map((e) => (
-          <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>
-              {e.name ?? t(`enums.emitter.${e.type}`)}
-              {e.valveType === 'afc' && <span className="ml-2"><Badge>AFC</Badge></span>}
-            </span>
-            <span className="num flex items-center gap-3 text-ink-muted">
-              {e.setting != null && (
-                <span>
-                  {t('house.setting')} <strong className="text-ink">{formatNumber(e.setting)}</strong>
-                  {e.scaleMax != null && <> / {formatNumber(e.scaleMax)}</>}
-                </span>
-              )}
-              {e.flowLMin != null && (
-                <span>
-                  <strong className="text-ink">{formatNumber(e.flowLMin)}</strong> l/min
-                </span>
-              )}
-              {canEdit && (
-                <Button variant="ghost" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteEmitter(e.id))}>
+      {canEdit && editing ? (
+        <RoomForm
+          initial={room}
+          house={house}
+          isNew={false}
+          locked={locked}
+          busy={m.busy}
+          onSubmit={(v) => void update(v)}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-medium">{room.name}</span>
+            {room.floorLabel && <span className="ml-2 text-sm text-ink-muted">{room.floorLabel}</span>}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="num text-sm">{formatTemp(room.targetTempC)}</span>
+            {canEdit && (
+              <>
+                <Button variant="secondary" className="min-h-8 px-2" aria-label={`${t('house.change')}: ${room.name}`} onClick={() => setEditing(true)}>
+                  {t('house.change')}
+                </Button>
+                <Button variant="danger" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteRoom(room.id))}>
                   {t('common.delete')}
                 </Button>
-              )}
-            </span>
-          </li>
-        ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      <ul className="mt-1 space-y-1">
+        {room.emitters.length === 0 && <li className="text-sm text-ink-muted">{t('house.noEmitters')}</li>}
+        {room.emitters.map((e) =>
+          canEdit && editingEmitter === e.id ? (
+            <li key={e.id}>
+              <EmitterForm
+                initial={e}
+                isNew={false}
+                locked={locked}
+                busy={m.busy}
+                onSubmit={(v) => void updateEmitter(e, v)}
+                onCancel={() => setEditingEmitter(null)}
+              />
+            </li>
+          ) : (
+            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span>
+                {e.name ?? t(`enums.emitter.${e.type}`)}
+                {e.valveType === 'afc' && <span className="ml-2"><Badge>AFC</Badge></span>}
+              </span>
+              <span className="num flex items-center gap-3 text-ink-muted">
+                {e.setting != null && (
+                  <span>
+                    {t('house.setting')} <strong className="text-ink">{formatNumber(e.setting)}</strong>
+                    {e.scaleMax != null && <> / {formatNumber(e.scaleMax)}</>}
+                  </span>
+                )}
+                {e.flowLMin != null && (
+                  <span>
+                    <strong className="text-ink">{formatNumber(e.flowLMin)}</strong> l/min
+                  </span>
+                )}
+                {canEdit && (
+                  <>
+                    <Button variant="ghost" className="min-h-8 px-2" onClick={() => setEditingEmitter(e.id)}>
+                      {t('house.change')}
+                    </Button>
+                    <Button variant="ghost" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteEmitter(e.id))}>
+                      {t('common.delete')}
+                    </Button>
+                  </>
+                )}
+              </span>
+            </li>
+          ),
+        )}
       </ul>
       {canEdit && !open && (
         <Button variant="ghost" className="mt-1 min-h-8 px-2" onClick={() => setOpen(true)}>
@@ -490,54 +757,128 @@ function RoomRow({ room, canEdit, m }: { room: Room; canEdit: boolean; m: Return
         </Button>
       )}
       {canEdit && open && (
-        <form onSubmit={add} className="mt-2 grid gap-2 rounded-lg bg-surface p-3 sm:grid-cols-5 sm:items-end">
-          <Field label={t('house.emitterType')}>
-            {(id) => (
-              <Select id={id} value={type} onChange={(e) => setType(e.target.value as EmitterType)}>
-                {EMITTER_TYPES.map((x) => (
-                  <option key={x} value={x}>
-                    {t(`enums.emitter.${x}`)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label={t('house.valveType')}>
-            {(id) => (
-              <Select id={id} value={valveType} onChange={(e) => setValveType(e.target.value as ValveType)}>
-                {VALVE_TYPES.map((x) => (
-                  <option key={x} value={x}>
-                    {t(`enums.valve.${x}`)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          {type === 'underfloor_loop' ? (
-            <Field label={t('house.flow')}>
-              {(id) => <Input id={id} type="number" step="0.1" min="0" value={flow} onChange={(e) => setFlow(e.target.value)} />}
-            </Field>
-          ) : (
-            <>
-              <Field label={t('house.setting')}>
-                {(id) => <Input id={id} type="number" step="0.5" min="0" value={setting} onChange={(e) => setSetting(e.target.value)} />}
-              </Field>
-              <Field label={t('house.scaleMax')}>
-                {(id) => <Input id={id} type="number" step="1" min="1" value={scaleMax} onChange={(e) => setScaleMax(e.target.value)} />}
-              </Field>
-            </>
-          )}
-          <Button type="submit" variant="primary" disabled={m.busy}>
-            {t('common.add')}
-          </Button>
-          {valveType === 'afc' && (
-            <div className="sm:col-span-5">
-              <Explain term="AFC">{t('terms.afcHelp')}</Explain>
-            </div>
-          )}
-        </form>
+        <EmitterForm key={addRound} initial={NEW_EMITTER} isNew locked={false} busy={m.busy} onSubmit={(v) => void addEmitter(v)} />
       )}
     </li>
   );
 }
 
+// ---------------------------------------------------------------- emitters
+
+interface EmitterValues {
+  name: string | null;
+  type: EmitterType;
+  valveType: ValveType;
+  setting: number | null;
+  scaleMax: number | null;
+  flowLMin: number | null;
+}
+
+const NEW_EMITTER: EmitterValues = { name: null, type: 'radiator', valveType: 'standard', setting: null, scaleMax: 6, flowLMin: null };
+
+/**
+ * Add and edit form for a heat emitter. A radiator carries a valve setting on a scale,
+ * an underfloor loop a flow in l/min. While a process runs those values (and the type,
+ * which decides which value counts) change only through the process.
+ */
+function EmitterForm({
+  initial,
+  isNew,
+  locked,
+  busy,
+  onSubmit,
+  onCancel,
+}: {
+  initial: EmitterValues;
+  isNew: boolean;
+  locked: boolean;
+  busy: boolean;
+  onSubmit: (v: EmitterValues) => void;
+  onCancel?: () => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(initial.name ?? '');
+  const [type, setType] = useState<EmitterType>(initial.type);
+  const [valveType, setValveType] = useState<ValveType>(initial.valveType);
+  const [setting, setSetting] = useState(str(initial.setting));
+  const [scaleMax, setScaleMax] = useState(str(initial.scaleMax));
+  const [flow, setFlow] = useState(str(initial.flowLMin));
+  const loop = type === 'underfloor_loop';
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    onSubmit({
+      name: name.trim() || null,
+      type,
+      valveType,
+      // An underfloor loop has no radiator scale; a radiator no flow meter.
+      setting: loop ? (locked ? initial.setting : null) : toNum(setting),
+      scaleMax: loop ? (locked ? initial.scaleMax : null) : toNum(scaleMax),
+      flowLMin: loop ? toNum(flow) : locked ? initial.flowLMin : null,
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-2 grid gap-2 rounded-lg bg-surface p-3 sm:grid-cols-3 sm:items-end">
+      <Field label={t('house.emitterName')} hint={t('common.optional')}>
+        {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />}
+      </Field>
+      <Field label={t('house.emitterType')}>
+        {(id) => (
+          <Select id={id} value={type} disabled={locked} onChange={(e) => setType(e.target.value as EmitterType)}>
+            {EMITTER_TYPES.map((x) => (
+              <option key={x} value={x}>
+                {t(`enums.emitter.${x}`)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={t('house.valveType')}>
+        {(id) => (
+          <Select id={id} value={valveType} onChange={(e) => setValveType(e.target.value as ValveType)}>
+            {VALVE_TYPES.map((x) => (
+              <option key={x} value={x}>
+                {t(`enums.valve.${x}`)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      {loop ? (
+        <Field label={t('house.flow')}>
+          {(id) => <Input id={id} type="number" step="0.1" min="0" max="50" value={flow} disabled={locked} onChange={(e) => setFlow(e.target.value)} />}
+        </Field>
+      ) : (
+        <>
+          <Field label={t('house.setting')}>
+            {(id) => <Input id={id} type="number" step="0.5" min="0" max="99" value={setting} disabled={locked} onChange={(e) => setSetting(e.target.value)} />}
+          </Field>
+          <Field label={t('house.scaleMax')}>
+            {(id) => <Input id={id} type="number" step="1" min="1" max="99" value={scaleMax} onChange={(e) => setScaleMax(e.target.value)} />}
+          </Field>
+        </>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" variant="primary" disabled={busy}>
+          {isNew ? t('common.add') : t('common.save')}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {t('common.cancel')}
+          </Button>
+        )}
+      </div>
+      {locked && (
+        <div className="sm:col-span-3">
+          <Notice>{t('house.valveLocked')}</Notice>
+        </div>
+      )}
+      {valveType === 'afc' && (
+        <div className="sm:col-span-3">
+          <Explain term="AFC">{t('terms.afcHelp')}</Explain>
+        </div>
+      )}
+    </form>
+  );
+}

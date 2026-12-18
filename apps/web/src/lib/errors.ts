@@ -11,6 +11,11 @@ const KNOWN = [
   'not_ready',
   'setting_above_scale',
   'forbidden',
+  'has_history',
+  'use_change_log',
+  'last_owner',
+  'invite_expired',
+  'invite_used_up',
 ] as const;
 
 /** User-facing text for a failed API call. */

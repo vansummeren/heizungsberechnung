@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { HouseDetail, ProcessState } from '@hb/shared';
+import type { CreatedInvite, DueItem, HouseDetail, InvitePreview, ProcessState, Sharing } from '@hb/shared';
 import { buildApp } from '../src/app.js';
 import { Sealer } from '../src/auth/crypto.js';
 import { SessionStore } from '../src/auth/sessions.js';
@@ -367,5 +367,184 @@ describe('recommendations through the API', () => {
       await call(owner, 'POST', `/processes/${state.process.id}/rooms/${bad.id}/undersized`, { suspect: true, note: 'Heizkörper zu klein' }),
     );
     expect(after.house.rooms.find((r) => r.id === bad.id)).toMatchObject({ undersizedSuspect: true, undersizedNote: 'Heizkörper zu klein' });
+  });
+});
+
+describe('editing the topology (D-32)', () => {
+  it('keeps entries with history: no delete of logged circuits, rooms or emitters, no circuit move mid-process', async () => {
+    const owner = await newUser('owner20');
+    const house = await setupHouse(owner);
+    const state = await startProcess(owner, house);
+    const pid = state.process.id;
+    const [wohnen, kueche] = house.rooms;
+    await ok(await call(owner, 'POST', `/processes/${pid}/observations`, { id: randomUUID(), roomId: wohnen!.id, feedback: 'perfect', valvesOpen: true }), 201);
+    await ok(await call(owner, 'POST', `/processes/${pid}/changes`, shiftChange(state, -3)), 201);
+    await ok(
+      await call(owner, 'POST', `/processes/${pid}/changes`, {
+        id: randomUUID(), targetType: 'emitter', targetId: kueche!.emitters[0]!.id, parameter: 'valve_setting', newValue: 5, reason: 'throttle',
+      }),
+      201,
+    );
+
+    const refused = async (url: string) => (await call(owner, 'DELETE', url)).json().error;
+    expect(await refused(`/rooms/${wohnen!.id}`)).toBe('has_history'); // feedback
+    expect(await refused(`/rooms/${kueche!.id}`)).toBe('has_history'); // its emitter was changed
+    expect(await refused(`/emitters/${kueche!.emitters[0]!.id}`)).toBe('has_history');
+    expect(await refused(`/circuits/${house.circuits[0]!.id}`)).toBe('has_history');
+
+    // Renaming is fine mid-process; moving a room to another circuit is not.
+    let h = await ok<HouseDetail>(await call(owner, 'PATCH', `/rooms/${wohnen!.id}`, { name: 'Wohnzimmer', targetTempC: 21.5 }));
+    expect(h.rooms.find((r) => r.id === wohnen!.id)).toMatchObject({ name: 'Wohnzimmer', targetTempC: 21.5 });
+    h = await ok(await call(owner, 'POST', `/houses/${house.id}/circuits`, { name: 'Boden', supplyLevel: 'low' }), 201);
+    const boden = h.circuits.find((c) => c.name === 'Boden')!;
+    expect((await call(owner, 'PATCH', `/rooms/${wohnen!.id}`, { circuitId: boden.id })).json().error).toBe('use_change_log');
+    // Same circuit again is not a move.
+    expect((await call(owner, 'PATCH', `/rooms/${wohnen!.id}`, { circuitId: house.circuits[0]!.id })).statusCode).toBe(200);
+
+    // A room added during the process and never observed can still go.
+    h = await ok(await call(owner, 'POST', `/houses/${house.id}/rooms`, { name: 'Gäste', circuitId: house.circuits[0]!.id }), 201);
+    const gaeste = h.rooms.find((r) => r.name === 'Gäste')!;
+    expect((await call(owner, 'DELETE', `/rooms/${gaeste.id}`)).statusCode).toBe(200);
+    expect((await call(owner, 'DELETE', `/circuits/${boden.id}`)).statusCode).toBe(200);
+
+    // Circuit and house details are editable.
+    h = await ok(await call(owner, 'PATCH', `/circuits/${house.circuits[0]!.id}`, { name: 'Radiatoren', shiftStep: 2, minSupplyTempC: 35 }));
+    expect(h.circuits[0]).toMatchObject({ name: 'Radiatoren', shiftStep: 2, minSupplyTempC: 35 });
+    h = await ok(await call(owner, 'PATCH', `/houses/${house.id}`, { name: 'Haus Beispiel', insulationGrade: 'renovated' }));
+    expect(h).toMatchObject({ name: 'Haus Beispiel', insulationGrade: 'renovated' });
+  });
+});
+
+describe('sharing (D-33)', () => {
+  async function invite(owner: User, houseId: string, body: object) {
+    const created = await ok<CreatedInvite>(await call(owner, 'POST', `/houses/${houseId}/invites`, body), 201);
+    return { ...created, token: created.url.split('/einladung/')[1]! };
+  }
+
+  it('invites to a house with a one-time link that grants the role', async () => {
+    const owner = await newUser('owner21');
+    const anna = await newUser('anna21');
+    const ben = await newUser('ben21');
+    const house = await setupHouse(owner);
+    const inv = await invite(owner, house.id, { role: 'editor' });
+    expect(inv.url).toMatch(/^http:\/\/app\.test\/einladung\/[\w-]{43}$/);
+    expect(inv.invite).toMatchObject({ role: 'editor', uses: 0, maxUses: 1, processId: null });
+
+    const preview = await ok<InvitePreview>(await call(anna, 'GET', `/invites/${inv.token}`));
+    expect(preview).toMatchObject({ houseName: 'Haus Muster', role: 'editor', status: 'valid', alreadyMember: false, invitedByName: 'owner21' });
+    expect(await ok(await call(anna, 'POST', `/invites/${inv.token}/accept`))).toEqual({ houseId: house.id, processId: null });
+    expect((await ok<HouseDetail>(await call(anna, 'GET', `/houses/${house.id}`))).role).toBe('editor');
+
+    // used up: nobody else gets in; the token itself is not stored
+    expect((await ok<InvitePreview>(await call(ben, 'GET', `/invites/${inv.token}`))).status).toBe('used_up');
+    expect((await call(ben, 'POST', `/invites/${inv.token}/accept`)).json().error).toBe('invite_used_up');
+    const [row] = await sql`SELECT token_hash FROM invites WHERE id = ${inv.invite.id}`;
+    expect(row!.tokenHash).not.toBe(inv.token);
+    expect((await call(ben, 'GET', '/invites/not-a-token')).statusCode).toBe(404);
+  });
+
+  it('shares one process; expiry and an existing stronger role are respected', async () => {
+    const owner = await newUser('owner22');
+    const helper = await newUser('helper22');
+    const house = await setupHouse(owner);
+    const state = await startProcess(owner, house);
+    const inv = await invite(owner, house.id, { role: 'viewer', processId: state.process.id, maxUses: 2 });
+    expect(inv.invite.processName).toBe('Winter 2027');
+    await ok(await call(helper, 'POST', `/invites/${inv.token}/accept`));
+    expect((await ok<{ role: string }[]>(await call(helper, 'GET', '/houses'))).map((h) => h.role)).toEqual(['viewer']);
+    const obs = { id: randomUUID(), roomId: house.rooms[0]!.id, feedback: 'perfect', valvesOpen: true };
+    expect((await call(helper, 'POST', `/processes/${state.process.id}/observations`, obs)).statusCode).toBe(403);
+
+    // The owner already has more than the invite grants: accepting changes nothing and uses nothing.
+    expect((await ok<InvitePreview>(await call(owner, 'GET', `/invites/${inv.token}`))).alreadyMember).toBe(true);
+    await ok(await call(owner, 'POST', `/invites/${inv.token}/accept`));
+    expect((await ok<HouseDetail>(await call(owner, 'GET', `/houses/${house.id}`))).role).toBe('owner');
+    const [row] = await sql<{ uses: number }[]>`SELECT uses FROM invites WHERE id = ${inv.invite.id}`;
+    expect(row!.uses).toBe(1);
+
+    await sql`UPDATE invites SET expires_at = now() - interval '1 minute' WHERE id = ${inv.invite.id}`;
+    const late = await newUser('late22');
+    expect((await call(late, 'POST', `/invites/${inv.token}/accept`)).json().error).toBe('invite_expired');
+
+    // invites must point at a process of this house
+    const other = await setupHouse(owner);
+    expect((await call(owner, 'POST', `/houses/${other.id}/invites`, { role: 'viewer', processId: state.process.id })).json().error).toBe(
+      'invalid_reference',
+    );
+  });
+
+  it('lets owners manage members, everyone else see them, and never removes the last owner', async () => {
+    const owner = await newUser('owner23');
+    const editor = await newUser('editor23');
+    const viewer = await newUser('viewer23');
+    const helper = await newUser('helper23');
+    const house = await setupHouse(owner);
+    const state = await startProcess(owner, house);
+    await sql`INSERT INTO house_memberships (house_id, user_id, role) VALUES
+              (${house.id}, ${editor.userId}, 'editor'), (${house.id}, ${viewer.userId}, 'viewer')`;
+    await sql`INSERT INTO process_shares (process_id, user_id, role) VALUES (${state.process.id}, ${helper.userId}, 'editor')`;
+    await invite(owner, house.id, { role: 'viewer' });
+
+    const seen = await ok<Sharing>(await call(editor, 'GET', `/houses/${house.id}/sharing`));
+    expect(seen.members.map((m) => [m.displayName, m.role, m.processName])).toEqual([
+      ['owner23', 'owner', null],
+      ['editor23', 'editor', null],
+      ['viewer23', 'viewer', null],
+      ['helper23', 'editor', 'Winter 2027'],
+    ]);
+    expect(seen.members.find((m) => m.isMe)?.displayName).toBe('editor23');
+    expect(seen.invites).toEqual([]); // owners only
+    expect((await ok<Sharing>(await call(owner, 'GET', `/houses/${house.id}/sharing`))).invites).toHaveLength(1);
+    // Email addresses: owners see them, everyone else only their own.
+    expect(seen.members.filter((x) => !x.isMe).every((x) => x.email === null)).toBe(true);
+    const asOwner = await ok<Sharing>(await call(owner, 'GET', `/houses/${house.id}/sharing`));
+    expect(asOwner.members.filter((x) => !x.isMe).every((x) => x.email !== null)).toBe(true);
+    expect((await ok<Sharing>(await call(viewer, 'GET', `/houses/${house.id}/sharing`))).invites).toEqual([]);
+    expect((await call(editor, 'POST', `/houses/${house.id}/invites`, { role: 'viewer' })).statusCode).toBe(403);
+    expect((await call(editor, 'PATCH', `/houses/${house.id}/members/${viewer.userId}`, { role: 'editor' })).statusCode).toBe(403);
+
+    // last owner
+    expect((await call(owner, 'PATCH', `/houses/${house.id}/members/${owner.userId}`, { role: 'editor' })).json().error).toBe('last_owner');
+    expect((await call(owner, 'DELETE', `/houses/${house.id}/members/${owner.userId}`)).json().error).toBe('last_owner');
+    await ok(await call(owner, 'PATCH', `/houses/${house.id}/members/${editor.userId}`, { role: 'owner' }));
+    expect((await call(owner, 'PATCH', `/houses/${house.id}/members/${owner.userId}`, { role: 'editor' })).statusCode).toBe(200);
+
+    // leaving and removing
+    expect((await call(viewer, 'DELETE', `/houses/${house.id}/members/${viewer.userId}`)).statusCode).toBe(204);
+    expect((await call(viewer, 'GET', `/houses/${house.id}`)).statusCode).toBe(404);
+    await ok(await call(editor, 'PATCH', `/processes/${state.process.id}/shares/${helper.userId}`, { role: 'viewer' }));
+    expect((await call(editor, 'DELETE', `/processes/${state.process.id}/shares/${helper.userId}`)).statusCode).toBe(204);
+    expect((await call(helper, 'GET', `/processes/${state.process.id}`)).statusCode).toBe(404);
+  });
+});
+
+describe('due list (D-34)', () => {
+  it('shows the next step of each open process to those who can act', async () => {
+    const owner = await newUser('owner24');
+    const viewer = await newUser('viewer24');
+    const house = await setupHouse(owner);
+    await sql`INSERT INTO house_memberships (house_id, user_id, role) VALUES (${house.id}, ${viewer.userId}, 'viewer')`;
+    const p = await ok<{ id: string }>(await call(owner, 'POST', `/houses/${house.id}/processes`, { name: 'Winter 2027' }), 201);
+
+    let due = await ok<DueItem[]>(await call(owner, 'GET', '/due'));
+    expect(due).toEqual([expect.objectContaining({ processId: p.id, houseName: 'Haus Muster', kind: 'open_thermostats' })]);
+    expect(await ok(await call(viewer, 'GET', '/due'))).toEqual([]);
+
+    // Thermostats opened, settling period running: due when it ends.
+    await ok(await call(owner, 'POST', `/processes/${p.id}/readings`, { id: randomUUID(), tempC: 3 }), 201);
+    const state = await ok<ProcessState>(await call(owner, 'POST', `/processes/${p.id}/thermostats-opened`));
+    due = await ok(await call(owner, 'GET', '/due'));
+    const opened = new Date(state.process.thermostatsOpenedAt!).getTime();
+    expect(due).toEqual([expect.objectContaining({ kind: 'wait', at: new Date(opened + 3 * 86_400_000).toISOString() })]);
+
+    // Settled: feedback is due for all three rooms.
+    await sql`UPDATE balancing_processes SET thermostats_opened_at = now() - interval '4 days' WHERE id = ${p.id}`;
+    due = await ok(await call(owner, 'GET', '/due'));
+    expect(due).toEqual([expect.objectContaining({ kind: 'give_feedback', rooms: 3 })]);
+
+    // Without a current outdoor reading, the reading comes first.
+    await sql`UPDATE outdoor_readings SET recorded_at = now() - interval '2 days' WHERE process_id = ${p.id}`;
+    due = await ok(await call(owner, 'GET', '/due'));
+    expect(due).toEqual([expect.objectContaining({ kind: 'record_outdoor' })]);
   });
 });
