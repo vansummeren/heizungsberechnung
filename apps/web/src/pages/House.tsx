@@ -59,11 +59,24 @@ export function House() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
   const house = useResource(() => api.house(id), [id]);
+  // D-30: the house opens read-only; edit mode belongs to this house and this visit
+  // only. Leaving it remounts the cards (new key), which drops unsaved input.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
 
   if (house.loading && !house.data) return <p className="text-ink-muted">{t('common.loading')}</p>;
   if (!house.data) return <p className="text-ink-muted">{t('error.notFound')}</p>;
   const h = house.data;
   const isOwner = h.role === 'owner';
+  const canEdit = isOwner && editing === h.id;
+  const toggleEdit = () => {
+    if (canEdit) {
+      setEditing(null);
+      setRound((r) => r + 1);
+    } else {
+      setEditing(h.id);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -71,13 +84,25 @@ export function House() {
         <Link to="/" className="text-sm text-ink-muted hover:text-ink">
           ← {t('common.back')}
         </Link>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{h.name}</h1>
+        <div className="mt-1 flex items-start justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">{h.name}</h1>
+          {isOwner && (
+            <Button variant={canEdit ? 'primary' : 'secondary'} className="shrink-0" onClick={toggleEdit}>
+              {canEdit ? t('house.editDone') : t('house.edit')}
+            </Button>
+          )}
+        </div>
         <p className="text-ink-muted">{t('house.quickStart')}</p>
+        {isOwner && !canEdit && h.circuits.length === 0 && (
+          <div className="mt-3">
+            <Notice>{t('house.editHint')}</Notice>
+          </div>
+        )}
       </div>
       <Processes house={h} />
-      <GeneratorCard house={h} setHouse={house.set} canEdit={isOwner} />
-      <CircuitsCard house={h} setHouse={house.set} canEdit={isOwner} />
-      <RoomsCard house={h} setHouse={house.set} canEdit={isOwner} />
+      <GeneratorCard key={`g${round}`} house={h} setHouse={house.set} canEdit={canEdit} />
+      <CircuitsCard key={`c${round}`} house={h} setHouse={house.set} canEdit={canEdit} />
+      <RoomsCard key={`r${round}`} house={h} setHouse={house.set} canEdit={canEdit} />
     </div>
   );
 }
@@ -386,7 +411,9 @@ function RoomsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHouse:
 
 function RoomRow({ room, canEdit, m }: { room: Room; canEdit: boolean; m: ReturnType<typeof useMutation> }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(room.emitters.length === 0 && canEdit);
+  // A room without emitters opens its emitter form as soon as edit mode is on.
+  const [openChoice, setOpen] = useState<boolean | null>(null);
+  const open = openChoice ?? room.emitters.length === 0;
   const [type, setType] = useState<EmitterType>('radiator');
   const [valveType, setValveType] = useState<ValveType>('standard');
   const [setting, setSetting] = useState('');

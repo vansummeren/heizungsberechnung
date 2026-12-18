@@ -65,3 +65,8 @@ Engineering rules the specification does not set (spec §7 covers usability). Ea
 | D-28 | Accessibility | Target: WCAG 2.2 level AA. Text reaches a contrast of 4.5:1 on both surfaces in light and dark mode (checked by a test on the palette); state is never shown by colour alone (badges carry text); every input has a label; everything works with the keyboard and shows a visible focus ring; the actions used while balancing are at least 44 px high (WCAG AA needs 24 px; the app is used one-handed at the boiler); animations stop when the system asks for reduced motion. |
 | D-29 | Dark mode | The app follows the system setting by default. A switch in the header (Wie System / Hell / Dunkel) overrides it per device (stored in the browser). Dark mode has its own accent colours, tuned for contrast on dark surfaces (D-28). |
 
+## User interface
+
+| # | Topic | Decision |
+| :--- | :--- | :--- |
+| D-30 | House edit mode | The house page (generator, insulation grade, circuits, rooms, emitters) opens **read-only**, also for the owner, so that scrolling or a stray tap on the phone at the boiler changes nothing. A toggle button in the page header ("Bearbeiten" / "Fertig") switches edit mode on and off; only in edit mode are the fields editable and the add and remove actions shown. Each form still saves with its own button; switching edit mode off discards input that was not saved. Edit mode is not remembered: every visit starts read-only. The button is shown only to users who may change the house (the owner, D-04); viewers and process editors never see it. It is a UI safeguard, not a permission: the API checks rights as before. Balancing (curve and valve changes through a process) is not affected. |
