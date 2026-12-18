@@ -1,0 +1,106 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { EXPORT_OUTDOOR_TEMPS, estimateSupplyTempC, type HouseExport } from '@hb/shared';
+import type { Sql } from '../db/index.js';
+import { loadHouse, loadProcessState } from '../domain/load.js';
+import { requireHouse } from '../domain/access.js';
+import { notFound } from '../http.js';
+
+const round1 = (v: number) => Math.round(v * 10) / 10;
+
+/**
+ * D-36: everything recorded about a house as one JSON document. The web app turns it
+ * into the printable summary and the CSV, in the person's language.
+ */
+export async function exportRoutes(app: FastifyInstance, { sql }: { sql: Sql }): Promise<void> {
+  app.get('/houses/:id/export', async (req: FastifyRequest<{ Params: { id: string } }>): Promise<HouseExport> => {
+    if (!z.string().uuid().safeParse(req.params.id).success) throw notFound();
+    const houseId = req.params.id;
+    const userId = req.userId!;
+    const role = await requireHouse(sql, userId, houseId, 'viewer');
+    const house = await loadHouse(sql, houseId, role);
+
+    // Someone with access to one process only gets that process's history.
+    const [member] = await sql`SELECT 1 FROM house_memberships WHERE house_id = ${houseId} AND user_id = ${userId}`;
+    const shared = member
+      ? null
+      : new Set(
+          (await sql<{ processId: string }[]>`SELECT process_id FROM process_shares WHERE user_id = ${userId}`).map((r) => r.processId),
+        );
+    const visible = house.processes.filter((p) => !shared || shared.has(p.id));
+    const states = await Promise.all(visible.map((p) => loadProcessState(sql, p.id, role)));
+
+    const circuitName = new Map(house.circuits.map((c) => [c.id, c.name]));
+    const roomName = new Map(house.rooms.map((r) => [r.id, r.name]));
+    const emitterRoom = new Map(house.rooms.flatMap((r) => r.emitters.map((e) => [e.id, r.name] as const)));
+    const observations = states.flatMap((s) => s.observations);
+    const lastFeedback = (roomId: string) => {
+      const last = observations.filter((o) => o.roomId === roomId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      return last ? { feedback: last.feedback, at: last.createdAt } : null;
+    };
+
+    return {
+      format: 'heizungsabgleich-export',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      house: { name: house.name, insulationGrade: house.insulationGrade },
+      generators: house.generators.map(({ id: _id, ...g }) => g),
+      circuits: house.circuits.map((c) => ({
+        id: c.id,
+        name: c.name,
+        supplyLevel: c.supplyLevel,
+        slope: c.slope,
+        shift: c.shift,
+        slopeLabel: c.slopeLabel,
+        shiftLabel: c.shiftLabel,
+        minSupplyTempC: c.minSupplyTempC,
+        status: c.status,
+        supplyTempC:
+          c.slope == null
+            ? []
+            : EXPORT_OUTDOOR_TEMPS.map((outdoorC) => ({ outdoorC, supplyC: round1(estimateSupplyTempC(c.slope!, c.shift ?? 0, outdoorC)) })),
+      })),
+      rooms: house.rooms.map((r) => ({
+        id: r.id,
+        name: r.name,
+        floor: r.floorLabel,
+        circuitId: r.circuitId,
+        circuitName: r.circuitId ? (circuitName.get(r.circuitId) ?? null) : null,
+        targetTempC: r.targetTempC,
+        volumeM3: r.volumeM3,
+        undersizedSuspect: r.undersizedSuspect,
+        undersizedNote: r.undersizedNote,
+        lastFeedback: lastFeedback(r.id),
+        emitters: r.emitters.map(({ id: _i, roomId: _r, version: _v, ...e }) => e),
+      })),
+      processes: states.map((s) => ({
+        id: s.process.id,
+        name: s.process.name,
+        status: s.process.status,
+        startedAt: s.process.startedAt,
+        completedAt: s.process.completedAt,
+        readings: s.readings.map(({ tempC, recordedAt }) => ({ tempC, recordedAt })),
+        changes: s.changes.map((c) => ({
+          target: (c.targetType === 'circuit' ? circuitName.get(c.targetId) : emitterRoom.get(c.targetId)) ?? '?',
+          targetType: c.targetType,
+          parameter: c.parameter,
+          oldValue: c.oldValue,
+          newValue: c.newValue,
+          outdoorTempC: c.outdoorTempC,
+          reason: c.reason,
+          note: c.note,
+          rolledBack: c.rolledBack,
+          by: c.createdByName,
+          at: c.createdAt,
+        })),
+        observations: s.observations.map((o) => ({
+          room: roomName.get(o.roomId) ?? '?',
+          feedback: o.feedback,
+          outdoorTempC: o.outdoorTempC,
+          valvesOpen: o.valvesOpen,
+          at: o.createdAt,
+        })),
+      })),
+    };
+  });
+}

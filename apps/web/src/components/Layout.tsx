@@ -2,7 +2,9 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Me } from '@hb/shared';
 import { api } from '../lib/api';
+import { offline } from '../lib/offline';
 import { AppVersion } from './AppVersion';
+import { OfflineBanner } from './OfflineBanner';
 import { ThemeSwitch } from './ThemeSwitch';
 
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
@@ -10,12 +12,15 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
   const name = me.displayName ?? me.email ?? '';
 
   const logout = async () => {
+    // Logout clears this device's copy, the outbox included (D-35).
+    const waiting = offline.pending().length;
+    if (waiting > 0 && !window.confirm(t('offline.logoutConfirm', { count: waiting }))) return;
     window.location.href = await api.logout().catch(() => '/');
   };
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-10 border-b border-hairline bg-surface/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b print:hidden border-hairline bg-surface/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
           <span className="font-semibold tracking-tight">{t('app.name')}</span>
           <div className="flex items-center gap-3 text-sm">
@@ -32,9 +37,10 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
             </button>
           </div>
         </div>
+        <OfflineBanner />
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
-      <footer className="mx-auto max-w-5xl px-4 pb-6">
+      <footer className="mx-auto max-w-5xl px-4 pb-6 print:hidden">
         <AppVersion />
       </footer>
     </div>

@@ -1,31 +1,20 @@
 import {
-  evaluateProcess,
-  isStableAfter,
-  circuitChanges,
-  type ChangeLogEntry,
+  buildProcessState,
+  type ChangeRecord,
   type Circuit,
   type Emitter,
-  type EngineChange,
-  type EngineInput,
   type Generator,
   type HouseDetail,
   type HouseRole,
   type ObservationDto,
-  type OutdoorReadingDto,
   type ProcessState,
   type ProcessSummary,
   type Room,
-  type Serialized,
 } from '@hb/shared';
 import type { Sql } from '../db/index.js';
 import { notFound } from '../http.js';
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
-
-/** Dates → ISO strings, recursively (what JSON.stringify would do, but typed). */
-function serialize<T>(value: T): Serialized<T> {
-  return JSON.parse(JSON.stringify(value)) as Serialized<T>;
-}
 
 interface ProcessRow {
   id: string;
@@ -97,50 +86,9 @@ export async function loadProcessRow(sql: Sql, processId: string): Promise<Proce
   return p;
 }
 
-interface ChangeRow extends Omit<ChangeLogEntry, 'createdAt' | 'stableAt' | 'stable' | 'rolledBack'> {
+interface ChangeRow extends Omit<ChangeRecord, 'createdAt' | 'stableAt'> {
   createdAt: Date;
   stableAt: Date | null;
-}
-
-export function engineInput(
-  house: HouseDetail,
-  process: ProcessRow,
-  readings: { tempC: number; recordedAt: Date }[],
-  changes: ChangeRow[],
-  observations: { roomId: string; feedback: ObservationDto['feedback']; valvesOpen: boolean; createdAt: Date }[],
-  now: Date,
-): EngineInput {
-  return {
-    process: { settlingDays: process.settlingDays, thermostatsOpenedAt: process.thermostatsOpenedAt },
-    circuits: house.circuits.map((c) => ({ id: c.id, name: c.name, slope: c.slope, shift: c.shift, shiftStep: c.shiftStep })),
-    rooms: house.rooms.map((r) => ({ id: r.id, name: r.name, circuitId: r.circuitId })),
-    emitters: house.rooms.flatMap((r) =>
-      r.emitters.map((e) => ({
-        id: e.id,
-        roomId: e.roomId,
-        type: e.type,
-        valveType: e.valveType,
-        setting: e.setting,
-        scaleMax: e.scaleMax,
-        flowLMin: e.flowLMin,
-      })),
-    ),
-    observations,
-    changes: changes.map((c) => ({
-      id: c.id,
-      targetType: c.targetType,
-      targetId: c.targetId,
-      parameter: c.parameter,
-      oldValue: c.oldValue,
-      newValue: c.newValue,
-      reason: c.reason,
-      rollbackOf: c.rollbackOf,
-      stableAt: c.stableAt,
-      createdAt: c.createdAt,
-    })),
-    readings,
-    now,
-  };
 }
 
 export async function loadProcessState(
@@ -167,41 +115,14 @@ export async function loadProcessState(
       FROM observations WHERE process_id = ${processId} ORDER BY created_at`,
   ]);
 
-  const input = engineInput(house, process, [...readings], [...changes], [...observations], now);
-  const evaluation = evaluateProcess(input);
-
-  // Stable flag per change (D-07, D-18), judged within its circuit's history.
-  const roomCircuit = new Map(house.rooms.map((r) => [r.id, r.circuitId]));
-  const emitterCircuit = new Map(house.rooms.flatMap((r) => r.emitters.map((e) => [e.id, r.circuitId] as const)));
-  const rolledBack = new Set(changes.map((c) => c.rollbackOf).filter(Boolean));
-  const entries: ChangeLogEntry[] = changes.map((c) => {
-    const circuitId = c.targetType === 'circuit' ? c.targetId : emitterCircuit.get(c.targetId) ?? null;
-    const engineChange = input.changes.find((e) => e.id === c.id)! as EngineChange;
-    const stable =
-      circuitId != null &&
-      isStableAfter(
-        engineChange,
-        [...roomCircuit].filter(([, cid]) => cid === circuitId).map(([rid]) => rid),
-        circuitChanges(circuitId, input.changes, input.rooms, input.emitters),
-        input.observations,
-        process.settlingDays,
-        now,
-      );
-    return {
-      ...c,
-      rolledBack: rolledBack.has(c.id),
-      stable,
-      stableAt: iso(c.stableAt),
-      createdAt: c.createdAt.toISOString(),
-    };
-  });
-
-  return {
-    process: toProcessSummary(process),
-    house,
-    readings: readings.map((r) => ({ id: r.id, tempC: r.tempC, recordedAt: r.recordedAt.toISOString() }) satisfies OutdoorReadingDto),
-    changes: entries,
-    observations: observations.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() })),
-    evaluation: serialize(evaluation),
-  };
+  return buildProcessState(
+    {
+      process: toProcessSummary(process),
+      house,
+      readings: readings.map((r) => ({ id: r.id, tempC: r.tempC, recordedAt: r.recordedAt.toISOString() })),
+      changes: changes.map((c) => ({ ...c, stableAt: iso(c.stableAt), createdAt: c.createdAt.toISOString() })),
+      observations: observations.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() })),
+    },
+    now,
+  );
 }

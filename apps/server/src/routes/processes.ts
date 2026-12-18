@@ -53,7 +53,7 @@ const changeBody = z.object({
   createdAt: isoDate.optional(),
 });
 
-const rollbackBody = z.object({ id: uuid, note: z.string().trim().max(2000).nullish() });
+const rollbackBody = z.object({ id: uuid, note: z.string().trim().max(2000).nullish(), createdAt: isoDate.optional() });
 
 type P = FastifyRequest<{ Params: { pid: string } }>;
 type PC = FastifyRequest<{ Params: { pid: string; cid: string } }>;
@@ -230,8 +230,12 @@ export async function processRoutes(app: FastifyInstance, { sql }: { sql: Sql })
     const process = await loadProcessRow(sql, pid);
     if (process.status !== 'active') throw new HttpError(409, 'process_not_active');
 
-    const readings = await latestReading(sql, pid);
-    const gate = evaluateWeatherGate(readings, new Date());
+    // D-35: judged at the time the change was made (a change recorded offline arrives
+    // later); only readings up to that time count, and never a time in the future.
+    const now = new Date();
+    const madeAt = b.createdAt && new Date(b.createdAt) < now ? new Date(b.createdAt) : now;
+    const readings = (await latestReading(sql, pid)).filter((r) => r.recordedAt <= madeAt);
+    const gate = evaluateWeatherGate(readings, madeAt);
     if (!gateAllowsChange(gate, b.gateOverride ?? false)) {
       throw new HttpError(409, 'weather_gate', { level: gate.level });
     }
@@ -250,7 +254,7 @@ export async function processRoutes(app: FastifyInstance, { sql }: { sql: Sql })
                                  outdoor_temp_c, note, reason, gate_override, created_by, created_at)
         VALUES (${b.id}, ${pid}, ${b.targetType}, ${b.targetId}, ${b.parameter}, ${target.value}, ${b.newValue},
                 ${readings.at(-1)?.tempC ?? null}, ${b.note ?? null}, ${b.reason},
-                ${gate.level === 'warning' && (b.gateOverride ?? false)}, ${user(req)}, ${b.createdAt ?? new Date()})`;
+                ${gate.level === 'warning' && (b.gateOverride ?? false)}, ${user(req)}, ${madeAt})`;
     });
     reply.code(201);
     return loadProcessState(sql, pid, role);
@@ -292,7 +296,7 @@ export async function processRoutes(app: FastifyInstance, { sql }: { sql: Sql })
         INSERT INTO change_logs (id, process_id, target_type, target_id, parameter, old_value, new_value,
                                  outdoor_temp_c, note, reason, rollback_of, created_by, created_at)
         VALUES (${b.id}, ${pid}, ${orig.targetType}, ${orig.targetId}, ${orig.parameter}, ${orig.newValue},
-                ${orig.oldValue}, ${latest?.tempC ?? null}, ${b.note ?? null}, 'rollback', ${cid}, ${user(req)}, now())`;
+                ${orig.oldValue}, ${latest?.tempC ?? null}, ${b.note ?? null}, 'rollback', ${cid}, ${user(req)}, ${b.createdAt ?? new Date()})`;
     });
     reply.code(201);
     return loadProcessState(sql, pid, role);

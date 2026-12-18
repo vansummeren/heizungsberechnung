@@ -6,6 +6,7 @@ import type {
   Emitter,
   Generator,
   HouseDetail,
+  HouseExport,
   HouseRole,
   HouseSummary,
   InsulationGrade,
@@ -20,6 +21,8 @@ import type {
   Room,
   Sharing,
 } from '@hb/shared';
+import { applyPending, type PendingEntry } from '@hb/shared';
+import { offline } from './offline';
 
 export class ApiError extends Error {
   constructor(
@@ -31,12 +34,41 @@ export class ApiError extends Error {
   }
 }
 
+/** The server could not be reached (no network, timeout, or the proxy in front reports it down). */
+export class OfflineError extends Error {
+  constructor() {
+    super('offline');
+  }
+}
+
+/** A basement connection that hangs is treated like none at all (D-35). */
+const TIMEOUT_MS = 10_000;
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
-    credentials: 'same-origin',
-    ...init,
-    headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      credentials: 'same-origin',
+      ...init,
+      signal: ctrl.signal,
+      headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+    });
+  } catch {
+    offline.unreachable(null);
+    throw new OfflineError();
+  } finally {
+    clearTimeout(timer);
+  }
+  // 502–504 and Cloudflare's 52x: the proxy answered, the app did not.
+  if (res.status >= 502 && res.status <= 530) {
+    offline.unreachable(null);
+    throw new OfflineError();
+  }
+  const wasOffline = !offline.get().online;
+  offline.reachable();
+  if (wasOffline) void syncOutbox();
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string; details?: Record<string, unknown> };
@@ -45,7 +77,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
-const get = <T>(path: string) => request<T>(`/api/v1${path}`);
+/** GET answers kept for offline use: the screens of the main flow, not sharing or invites. */
+const CACHEABLE = /^\/(me|houses|due|houses\/[^/]+|processes\/[^/]+)$/;
+
+async function get<T>(path: string): Promise<T> {
+  const cacheable = CACHEABLE.test(path);
+  try {
+    const data = await request<T>(`/api/v1${path}`);
+    if (cacheable) offline.cache(path, data);
+    return data;
+  } catch (e) {
+    const cached = e instanceof OfflineError && cacheable ? offline.cached<T>(path) : null;
+    if (!cached) throw e;
+    offline.unreachable(cached.at);
+    return cached.data;
+  }
+}
 const send = <T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) =>
   request<T>(`/api/v1${path}`, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 
@@ -58,14 +105,21 @@ export const api = {
   /** null when not logged in. */
   async me(): Promise<Me | null> {
     try {
-      return await get<Me>('/me');
+      const me = await request<Me>('/api/v1/me');
+      offline.setUser(me.id); // first: a change of person drops the previous person's cache
+      offline.cache('/me', me);
+      return me;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return null;
-      throw e;
+      const cached = e instanceof OfflineError ? offline.cached<Me>('/me') : null;
+      if (!cached) throw e;
+      offline.unreachable(cached.at);
+      return cached.data;
     }
   },
   async logout(): Promise<string> {
     const { redirectTo } = await request<{ redirectTo: string }>('/auth/logout', { method: 'POST' });
+    offline.clearAll();
     return redirectTo;
   },
 
@@ -95,19 +149,26 @@ export const api = {
 
   createProcess: (houseId: string, b: { name: string; settlingDays?: number }) =>
     send<ProcessSummary>('POST', `/houses/${houseId}/processes`, b),
-  process: (id: string) => get<ProcessState>(`/processes/${id}`),
+  /** The server's state with the entries not sent yet applied on top (D-35). */
+  process: async (id: string) => withPending(await get<ProcessState>(`/processes/${id}`)),
   thermostatsOpened: (id: string) => send<ProcessState>('POST', `/processes/${id}/thermostats-opened`),
   completeProcess: (id: string, force = false) => send<ProcessState>('POST', `/processes/${id}/complete`, { force }),
-  addReading: (id: string, b: NewReading) => send<ProcessState>('POST', `/processes/${id}/readings`, b),
-  addObservation: (id: string, b: NewObservation) => send<ProcessState>('POST', `/processes/${id}/observations`, b),
-  addChange: (id: string, b: NewChange) => send<ProcessState>('POST', `/processes/${id}/changes`, b),
+  // The four entries of the boiler room work offline: kept in the outbox when the
+  // server cannot be reached, with the time they were made (D-35).
+  addReading: (id: string, b: NewReading) =>
+    queueable({ kind: 'reading', processId: id, body: { ...b, recordedAt: new Date().toISOString() } }),
+  addObservation: (id: string, b: NewObservation) =>
+    queueable({ kind: 'observation', processId: id, body: { ...b, createdAt: new Date().toISOString() } }),
+  addChange: (id: string, b: NewChange) =>
+    queueable({ kind: 'change', processId: id, body: { ...b, createdAt: new Date().toISOString() } }),
   rollback: (id: string, changeId: string) =>
-    send<ProcessState>('POST', `/processes/${id}/changes/${changeId}/rollback`, { id: crypto.randomUUID() }),
+    queueable({ kind: 'rollback', processId: id, changeId, body: { id: crypto.randomUUID(), createdAt: new Date().toISOString() } }),
   markStable: (id: string, changeId: string) => send<ProcessState>('POST', `/processes/${id}/changes/${changeId}/stable`),
   setUndersized: (id: string, roomId: string, suspect: boolean) =>
     send<ProcessState>('POST', `/processes/${id}/rooms/${roomId}/undersized`, { suspect }),
 
   due: () => get<DueItem[]>('/due'),
+  exportHouse: (houseId: string) => get<HouseExport>(`/houses/${houseId}/export`),
 
   sharing: (houseId: string) => get<Sharing>(`/houses/${houseId}/sharing`),
   createInvite: (houseId: string, b: NewInvite) => send<CreatedInvite>('POST', `/houses/${houseId}/invites`, b),
@@ -124,4 +185,102 @@ export const api = {
 
 export function loginUrl(returnTo = window.location.pathname + window.location.search): string {
   return `/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
+}
+
+// ---------------------------------------------------------------- offline (D-35)
+
+function me(): { id: string; name: string | null } | null {
+  const cached = offline.cached<Me>('/me')?.data;
+  return cached ? { id: cached.id, name: cached.displayName ?? cached.email } : null;
+}
+
+function withPending(state: ProcessState): ProcessState {
+  return applyPending(state, offline.pending(state.process.id), new Date(), me());
+}
+
+/** Sends an entry as the server will receive it. */
+function sendEntry(e: PendingEntry, online = false): Promise<ProcessState> {
+  // Sent right away, the server's clock stamps the entry; from the outbox, the time it was made.
+  const { recordedAt: _r, createdAt: _c, ...now } = e.body as typeof e.body & { recordedAt?: string; createdAt?: string };
+  const body = online ? now : e.body;
+  const base = `/processes/${e.processId}`;
+  switch (e.kind) {
+    case 'reading':
+      return send<ProcessState>('POST', `${base}/readings`, body);
+    case 'observation':
+      return send<ProcessState>('POST', `${base}/observations`, body);
+    case 'change':
+      return send<ProcessState>('POST', `${base}/changes`, body);
+    case 'rollback':
+      return send<ProcessState>('POST', `${base}/changes/${e.changeId}/rollback`, body);
+  }
+}
+
+async function queueable(entry: PendingEntry): Promise<ProcessState> {
+  // Behind entries still waiting, so the server gets them in the order they were made.
+  // Known offline: straight into the outbox instead of waiting for a timeout each time.
+  if (offline.get().online && offline.pending(entry.processId).length === 0) {
+    try {
+      const state = await sendEntry(entry, true);
+      offline.cache(`/processes/${entry.processId}`, state);
+      return state;
+    } catch (e) {
+      if (!(e instanceof OfflineError)) throw e;
+    }
+  }
+  const cached = offline.cached<ProcessState>(`/processes/${entry.processId}`);
+  if (!cached) throw new OfflineError();
+  offline.enqueue(entry);
+  void syncOutbox(); // probes the connection when it was only believed to be down
+  return withPending(cached.data);
+}
+
+/**
+ * Sends waiting entries in order. Stops at the first one that cannot reach the server;
+ * an entry the server refuses is kept with its error for the person to resolve, and
+ * the rest go on. A session that ended stops it until the next login.
+ */
+export async function syncOutbox(): Promise<void> {
+  if (offline.get().syncing) return;
+  const queue = offline.pending();
+  if (queue.length === 0) return;
+  offline.setSyncing(true);
+  let sent = 0;
+  try {
+    for (const entry of queue) {
+      try {
+        const state = await sendEntry(entry);
+        offline.remove(entry.body.id);
+        offline.cache(`/processes/${entry.processId}`, state);
+        sent++;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) {
+          offline.setLoginNeeded(true);
+          break;
+        }
+        if (e instanceof ApiError) {
+          offline.fail(entry.body.id, { status: e.status, code: e.code, details: e.details });
+          continue;
+        }
+        break;
+      }
+    }
+  } finally {
+    offline.setSyncing(false);
+    if (sent > 0) offline.synced();
+  }
+}
+
+/** Sends waiting entries when the device comes back online, and every 30 s while any wait. */
+export function startSync(): () => void {
+  const tick = () => void syncOutbox();
+  window.addEventListener('online', tick);
+  const timer = window.setInterval(() => {
+    if (offline.pending().length > 0) tick();
+  }, 30_000);
+  tick();
+  return () => {
+    window.removeEventListener('online', tick);
+    window.clearInterval(timer);
+  };
 }

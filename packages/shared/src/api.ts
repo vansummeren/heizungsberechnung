@@ -278,3 +278,70 @@ export interface DueItem {
   /** When it is or becomes due (ISO). */
   at: string;
 }
+
+// ---------------------------------------------------------------- data export (D-36)
+
+/** Outdoor temperatures at which the exported curve is evaluated. */
+export const EXPORT_OUTDOOR_TEMPS = [-10, -5, 0, 5, 10] as const;
+
+/**
+ * Everything recorded about a house, for a heating engineer or a later replacement of
+ * the heat generator. Self-describing (format and version), plain values, no ids of
+ * other systems; ids are kept so rows can be related.
+ */
+export interface HouseExport {
+  format: 'heizungsabgleich-export';
+  version: 1;
+  exportedAt: string;
+  house: { name: string; insulationGrade: InsulationGrade | null };
+  generators: Omit<Generator, 'id'>[];
+  circuits: {
+    id: string;
+    name: string;
+    supplyLevel: SupplyLevel;
+    slope: number | null;
+    shift: number | null;
+    slopeLabel: string | null;
+    shiftLabel: string | null;
+    /** As read on the controller, if entered. */
+    minSupplyTempC: number | null;
+    status: CircuitStatus;
+    /** Estimated supply temperature of the current curve (D-03), per outdoor temperature. */
+    supplyTempC: { outdoorC: number; supplyC: number }[];
+  }[];
+  rooms: {
+    id: string;
+    name: string;
+    floor: string | null;
+    circuitId: string | null;
+    circuitName: string | null;
+    targetTempC: number;
+    volumeM3: number | null;
+    undersizedSuspect: boolean;
+    undersizedNote: string | null;
+    lastFeedback: { feedback: Feedback; at: string } | null;
+    emitters: Omit<Emitter, 'id' | 'roomId' | 'version'>[];
+  }[];
+  processes: {
+    id: string;
+    name: string;
+    status: ProcessStatus;
+    startedAt: string | null;
+    completedAt: string | null;
+    readings: { tempC: number; recordedAt: string }[];
+    changes: {
+      target: string;
+      targetType: ChangeTargetType;
+      parameter: ChangeParameter;
+      oldValue: number | null;
+      newValue: number | null;
+      outdoorTempC: number | null;
+      reason: ChangeReason;
+      note: string | null;
+      rolledBack: boolean;
+      by: string | null;
+      at: string;
+    }[];
+    observations: { room: string; feedback: Feedback; outdoorTempC: number | null; valvesOpen: boolean; at: string }[];
+  }[];
+}
