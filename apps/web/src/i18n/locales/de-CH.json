@@ -123,6 +123,9 @@
   "house": {
     "setupTitle": "Anlage erfassen",
     "quickStart": "Schnellstart: Wärmeerzeuger, Heizkreise und Räume genügen. Alles Weitere ist optional.",
+    "edit": "Bearbeiten",
+    "editDone": "Fertig",
+    "editHint": "Tippe auf «Bearbeiten», um Wärmeerzeuger, Heizkreise und Räume zu erfassen.",
     "generator": "Wärmeerzeuger",
     "generatorType": "Art",
     "manufacturer": "Hersteller",

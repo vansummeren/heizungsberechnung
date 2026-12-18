@@ -34,12 +34,22 @@ test('set up a house and run a balancing round', async ({ page }, info) => {
   await page.getByLabel('Bezeichnung').fill(house);
   await page.getByRole('button', { name: 'Haus anlegen' }).click();
   await expect(page.getByRole('heading', { name: house })).toBeVisible();
+  // D-30: the house opens read-only; edit mode is switched on by hand
+  await expect(page.getByLabel('Hersteller')).toBeDisabled();
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
   await page.getByLabel('Hersteller').fill('Testkessel');
   await submit(page, page.getByRole('button', { name: 'Speichern' }));
   await page.getByLabel('Bezeichnung', { exact: true }).fill('Heizkörper');
   await submit(page, page.getByRole('button', { name: 'Heizkreis hinzufügen' }));
   await addRoom(page, 'Wohnzimmer', 'EG', '6');
   await addRoom(page, 'Küche', 'EG', '4');
+
+  // Leaving edit mode drops unsaved input and hides the editing actions
+  await page.getByLabel('Hersteller').fill('nicht gespeichert');
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await expect(page.getByLabel('Hersteller')).toHaveValue('Testkessel');
+  await expect(page.getByLabel('Hersteller')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Raum hinzufügen' })).toHaveCount(0);
 
   // Start, open thermostats, record the outdoor temperature
   await page.getByRole('button', { name: 'Neuen Abgleich starten' }).click();

@@ -123,6 +123,9 @@
   "house": {
     "setupTitle": "Set up the system",
     "quickStart": "Quick start: heat generator, circuits and rooms are enough. Everything else is optional.",
+    "edit": "Edit",
+    "editDone": "Done",
+    "editHint": "Tap “Edit” to enter the heat generator, circuits and rooms.",
     "generator": "Heat generator",
     "generatorType": "Type",
     "manufacturer": "Manufacturer",
