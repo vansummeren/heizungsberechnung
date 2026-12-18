@@ -26,6 +26,8 @@ test('set up a house and run a balancing round', async ({ page }, info) => {
   page.on('pageerror', (e) => errors.push(String(e)));
 
   await page.goto('/');
+  // D-31: the version is visible before login
+  await expect(page.getByText(/^Version \S+$/)).toBeVisible();
   await page.getByRole('link', { name: /anmelden/i }).or(page.getByRole('button', { name: /anmelden/i })).first().click();
   await expect(page.getByRole('heading', { name: 'Deine Häuser' })).toBeVisible();
 
