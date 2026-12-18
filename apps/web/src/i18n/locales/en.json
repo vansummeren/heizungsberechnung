@@ -168,7 +168,17 @@
     "processNameDefault": "Winter {{year}}",
     "noProcesses": "No balancing started yet.",
     "openProcess": "Open",
-    "readyHint": "As soon as at least one circuit with rooms exists, you can start balancing."
+    "readyHint": "As soon as at least one circuit with rooms exists, you can start balancing.",
+    "details": "House",
+    "houseName": "House name",
+    "archive": "Delete house",
+    "archiveConfirm": "Really delete the house “{{name}}”? It disappears for everyone with access.",
+    "change": "Change",
+    "minSupplyTemp": "Minimum supply temperature",
+    "minSupplyTempHint": "read on the controller, optional",
+    "curveLocked": "While the process is running, change slope and shift through the process.",
+    "valveLocked": "While the process is running, change valve settings and flow through the process.",
+    "circuitLocked": "While the process is running, a room stays on its circuit."
   },
   "process": {
     "weather": "Outdoor temperature",
@@ -270,7 +280,12 @@
       "not_ready": "Not all rooms are perfectly heated yet.",
       "setting_above_scale": "The preset is above the maximum of the scale.",
       "forbidden": "You do not have permission for this.",
-      "generic": "The action failed."
+      "generic": "The action failed.",
+      "has_history": "This cannot be deleted: the change log or room feedback already refers to it.",
+      "use_change_log": "While a balancing process is running, change the heating curve, valves and circuit assignment through the process.",
+      "last_owner": "A house needs at least one owner. Make someone else owner first.",
+      "invite_expired": "This invitation has expired. Ask for a new link.",
+      "invite_used_up": "This invitation has already been used. Ask for a new link."
     },
     "changeTarget": "What to change"
   },
@@ -279,5 +294,57 @@
     "system": "Match system",
     "light": "Light",
     "dark": "Dark"
+  },
+  "due": {
+    "title": "Up next",
+    "now": "now",
+    "from": "from {{date}}",
+    "open_thermostats": "Open the thermostats and start the process",
+    "record_outdoor": "Record the outdoor temperature",
+    "give_feedback_one": "Give feedback for {{count}} room",
+    "give_feedback_other": "Give feedback for {{count}} rooms",
+    "apply": "Apply the recommendation",
+    "complete": "Complete the process",
+    "wait": "Next feedback",
+    "too_warm": "Too warm for balancing: wait for colder weather"
+  },
+  "sharing": {
+    "title": "People with access",
+    "you": "you",
+    "onlyProcess": "only process “{{name}}”",
+    "roleOf": "Role of {{person}}",
+    "remove": "Remove",
+    "removeConfirm": "Remove access for {{person}}?",
+    "leave": "Give up access",
+    "leaveConfirm": "Really give up your access to “{{name}}”?",
+    "roleHelp": "Edit: record outdoor temperatures, feedback and changes in the process. Read: view only.",
+    "inviteTitle": "Create an invite link",
+    "scope": "Access to",
+    "scopeHouse": "Whole house",
+    "scopeProcess": "Only process “{{name}}”",
+    "role": "Role",
+    "maxUses": "For how many people",
+    "validDays": "Valid (days)",
+    "create": "Create link",
+    "linkReady": "Send this link to the person you want to invite. It is shown only now.",
+    "link": "Invite link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "share": "Share",
+    "openInvites": "Open invitations",
+    "inviteLine": "{{role}} · {{scope}} · {{uses}} of {{max}} used · valid until {{date}}",
+    "revoke": "Revoke",
+    "done": "Close"
+  },
+  "invite": {
+    "title": "Invitation",
+    "toHouse": "You are invited to “{{house}}”.",
+    "toProcess": "You are invited to the process “{{process}}” of “{{house}}”.",
+    "by": "Invited by {{name}}",
+    "role": "Role: {{role}}",
+    "accept": "Accept invitation",
+    "already": "You already have access.",
+    "open": "Open",
+    "validUntil": "valid until {{date}}"
   }
 }

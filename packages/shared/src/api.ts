@@ -185,3 +185,96 @@ export interface NewReading {
   recordedAt?: string;
 }
 
+
+// ---------------------------------------------------------------- sharing (D-33)
+
+/** A person with access to a house, directly or through a share of one of its processes. */
+export interface Member {
+  userId: string;
+  displayName: string | null;
+  email: string | null;
+  role: HouseRole;
+  /** Null for a house membership; the shared process otherwise. */
+  processId: string | null;
+  processName: string | null;
+  isMe: boolean;
+}
+
+export interface InviteSummary {
+  id: string;
+  role: HouseRole;
+  processId: string | null;
+  processName: string | null;
+  uses: number;
+  maxUses: number;
+  expiresAt: string;
+  createdByName: string | null;
+}
+
+export interface Sharing {
+  members: Member[];
+  /** Open invites (not used up, not expired); owners only, empty for everyone else. */
+  invites: InviteSummary[];
+}
+
+export interface NewInvite {
+  role: Exclude<HouseRole, 'owner'>;
+  /** Share one process instead of the whole house. */
+  processId?: string | null;
+  maxUses?: number;
+  expiresInDays?: number;
+}
+
+/** Answer to creating an invite: the link is shown once; only its hash is stored. */
+export interface CreatedInvite {
+  invite: InviteSummary;
+  url: string;
+}
+
+/** What the invited person sees before accepting. */
+export interface InvitePreview {
+  houseName: string;
+  processName: string | null;
+  role: HouseRole;
+  invitedByName: string | null;
+  expiresAt: string;
+  /** usable, or why not */
+  status: 'valid' | 'expired' | 'used_up';
+  /** The person already has at least this access. */
+  alreadyMember: boolean;
+}
+
+export interface AcceptedInvite {
+  houseId: string;
+  processId: string | null;
+}
+
+// ---------------------------------------------------------------- due list (D-12, D-34)
+
+export type DueKind =
+  /** Phase 2 checklist still open. */
+  | 'open_thermostats'
+  /** No current outdoor reading; recommendations need one. */
+  | 'record_outdoor'
+  /** Rooms without valid feedback. */
+  | 'give_feedback'
+  /** A recommendation is ready to be applied. */
+  | 'apply'
+  /** Every room perfect: the process can be completed. */
+  | 'complete'
+  /** Settling period running; something becomes due at `at`. */
+  | 'wait'
+  /** Too warm outside to tune (weather gate blocked). */
+  | 'too_warm';
+
+export interface DueItem {
+  processId: string;
+  processName: string;
+  houseId: string;
+  houseName: string;
+  kind: DueKind;
+  /** give_feedback: number of rooms without valid feedback. */
+  rooms: number | null;
+  /** When it is or becomes due (ISO). */
+  at: string;
+}

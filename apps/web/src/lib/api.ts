@@ -1,17 +1,24 @@
 import type {
+  AcceptedInvite,
   Circuit,
+  CreatedInvite,
+  DueItem,
   Emitter,
   Generator,
   HouseDetail,
+  HouseRole,
   HouseSummary,
   InsulationGrade,
+  InvitePreview,
   Me,
   NewChange,
+  NewInvite,
   NewObservation,
   NewReading,
   ProcessState,
   ProcessSummary,
   Room,
+  Sharing,
 } from '@hb/shared';
 
 export class ApiError extends Error {
@@ -67,6 +74,8 @@ export const api = {
   createHouse: (b: { name: string; insulationGrade: InsulationGrade | null }) => send<HouseDetail>('POST', '/houses', b),
   updateHouse: (id: string, b: { name?: string; insulationGrade?: InsulationGrade | null }) =>
     send<HouseDetail>('PATCH', `/houses/${id}`, b),
+  /** Archives the house (processes and logs are kept). */
+  deleteHouse: (id: string) => send<void>('DELETE', `/houses/${id}`),
 
   addGenerator: (houseId: string, b: GeneratorInput) => send<HouseDetail>('POST', `/houses/${houseId}/generators`, b),
   updateGenerator: (id: string, b: Partial<GeneratorInput>) => send<HouseDetail>('PATCH', `/generators/${id}`, b),
@@ -97,6 +106,20 @@ export const api = {
   markStable: (id: string, changeId: string) => send<ProcessState>('POST', `/processes/${id}/changes/${changeId}/stable`),
   setUndersized: (id: string, roomId: string, suspect: boolean) =>
     send<ProcessState>('POST', `/processes/${id}/rooms/${roomId}/undersized`, { suspect }),
+
+  due: () => get<DueItem[]>('/due'),
+
+  sharing: (houseId: string) => get<Sharing>(`/houses/${houseId}/sharing`),
+  createInvite: (houseId: string, b: NewInvite) => send<CreatedInvite>('POST', `/houses/${houseId}/invites`, b),
+  deleteInvite: (id: string) => send<void>('DELETE', `/invites/${id}`),
+  invite: (token: string) => get<InvitePreview>(`/invites/${encodeURIComponent(token)}`),
+  acceptInvite: (token: string) => send<AcceptedInvite>('POST', `/invites/${encodeURIComponent(token)}/accept`),
+  setMemberRole: (houseId: string, userId: string, role: HouseRole) =>
+    send<Sharing>('PATCH', `/houses/${houseId}/members/${userId}`, { role }),
+  removeMember: (houseId: string, userId: string) => send<void>('DELETE', `/houses/${houseId}/members/${userId}`),
+  setShareRole: (processId: string, userId: string, role: Exclude<HouseRole, 'owner'>) =>
+    send<Sharing>('PATCH', `/processes/${processId}/shares/${userId}`, { role }),
+  removeShare: (processId: string, userId: string) => send<void>('DELETE', `/processes/${processId}/shares/${userId}`),
 };
 
 export function loginUrl(returnTo = window.location.pathname + window.location.search): string {

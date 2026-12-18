@@ -97,6 +97,25 @@ async function assertNoActiveProcess(sql: Sql, houseId: string): Promise<void> {
   if (p) throw new HttpError(409, 'use_change_log');
 }
 
+/**
+ * D-32: a circuit, room or emitter that appears in a change log or in room feedback
+ * cannot be deleted; deleting it would drop or orphan that history.
+ */
+async function assertNoHistory(sql: Sql, kind: 'circuit' | 'room' | 'emitter', targetId: string): Promise<void> {
+  const [row] =
+    kind === 'circuit'
+      ? await sql`SELECT 1 FROM change_logs WHERE target_type = 'circuit' AND target_id = ${targetId} LIMIT 1`
+      : kind === 'emitter'
+        ? await sql`SELECT 1 FROM change_logs WHERE target_type = 'emitter' AND target_id = ${targetId} LIMIT 1`
+        : await sql`
+            SELECT 1 FROM observations WHERE room_id = ${targetId}
+            UNION ALL
+            SELECT 1 FROM change_logs c JOIN heat_emitters e ON e.id = c.target_id
+            WHERE c.target_type = 'emitter' AND e.room_id = ${targetId}
+            LIMIT 1`;
+  if (row) throw new HttpError(409, 'has_history');
+}
+
 async function floorId(sql: Sql, houseId: string, label: string | null): Promise<string | null> {
   if (!label) return null;
   const [row] = await sql<{ id: string }[]>`
@@ -239,6 +258,7 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
     const cid = id(req.params.id);
     const houseId = await houseOf(sql, 'circuit', cid);
     await requireHouse(sql, user(req), houseId, 'owner');
+    await assertNoHistory(sql, 'circuit', cid);
     await sql`DELETE FROM circuits WHERE id = ${cid}`;
     return loadHouse(sql, houseId, 'owner');
   });
@@ -264,6 +284,11 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
     const { floorLabel, ...b } = defined(parse(roomPatch, req.body));
     const structural = Object.keys(b).some((k) => k !== 'targetTempC') || floorLabel !== undefined;
     if (structural && !atLeast(role, 'owner')) throw new HttpError(403, 'forbidden');
+    // Moving a room to another circuit mid-process would mix two circuits' feedback (D-32).
+    if (b.circuitId !== undefined) {
+      const [cur] = await sql<{ circuitId: string | null }[]>`SELECT circuit_id FROM rooms WHERE id = ${rid}`;
+      if (cur && cur.circuitId !== b.circuitId) await assertNoActiveProcess(sql, houseId);
+    }
     await assertSameHouse(sql, houseId, b);
     const patch: Record<string, unknown> = { ...b };
     if (floorLabel !== undefined) patch.floorId = await floorId(sql, houseId, floorLabel);
@@ -275,6 +300,7 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
     const rid = id(req.params.id);
     const houseId = await houseOf(sql, 'room', rid);
     await requireHouse(sql, user(req), houseId, 'owner');
+    await assertNoHistory(sql, 'room', rid);
     await sql`DELETE FROM rooms WHERE id = ${rid}`;
     return loadHouse(sql, houseId, 'owner');
   });
@@ -327,6 +353,7 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
     const eid = id(req.params.id);
     const houseId = await houseOf(sql, 'emitter', eid);
     await requireHouse(sql, user(req), houseId, 'owner');
+    await assertNoHistory(sql, 'emitter', eid);
     await sql`DELETE FROM heat_emitters WHERE id = ${eid}`;
     return loadHouse(sql, houseId, 'owner');
   });

@@ -15,6 +15,8 @@ import { getMe } from './auth/users.js';
 import { HttpError } from './http.js';
 import { houseRoutes } from './routes/houses.js';
 import { processRoutes } from './routes/processes.js';
+import { sharingRoutes } from './routes/sharing.js';
+import { dueRoutes } from './routes/due.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -121,6 +123,8 @@ export async function buildApp({ cfg, sql }: AppDeps): Promise<FastifyInstance> 
       });
       await api.register(houseRoutes, { sql });
       await api.register(processRoutes, { sql });
+      await api.register(sharingRoutes, { sql, cfg });
+      await api.register(dueRoutes, { sql });
     },
     { prefix: '/api/v1' },
   );

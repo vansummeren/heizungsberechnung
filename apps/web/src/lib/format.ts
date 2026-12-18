@@ -43,3 +43,9 @@ export function formatDateTime(iso: string | null | undefined): string {
 export function formatDayTime(iso: string | null | undefined): string {
   return iso ? dayTime.format(new Date(iso)) : '–';
 }
+
+const dateOnly = new Intl.DateTimeFormat(DEFAULT_LOCALE, { dateStyle: 'short' });
+
+export function formatDate(iso: string | null | undefined): string {
+  return iso ? dateOnly.format(new Date(iso)) : '–';
+}

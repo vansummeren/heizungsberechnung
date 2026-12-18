@@ -39,12 +39,26 @@ test('set up a house and run a balancing round', async ({ page }, info) => {
   // D-30: the house opens read-only; edit mode is switched on by hand
   await expect(page.getByLabel('Hersteller')).toBeDisabled();
   await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  const card = (title: string) => page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
   await page.getByLabel('Hersteller').fill('Testkessel');
-  await submit(page, page.getByRole('button', { name: 'Speichern' }));
+  await submit(page, card('Wärmeerzeuger').getByRole('button', { name: 'Speichern' }));
   await page.getByLabel('Bezeichnung', { exact: true }).fill('Heizkörper');
   await submit(page, page.getByRole('button', { name: 'Heizkreis hinzufügen' }));
   await addRoom(page, 'Wohnzimmer', 'EG', '6');
   await addRoom(page, 'Küche', 'EG', '4');
+
+  // D-32: existing entries are edited in place; only changed fields are sent
+  await page.getByRole('button', { name: 'Ändern: Küche' }).click();
+  await page.getByLabel('Raum', { exact: true }).first().fill('Küche/Essen');
+  await submit(page, card('Räume').getByRole('button', { name: 'Speichern' }));
+  await expect(page.getByText('Küche/Essen')).toBeVisible();
+
+  // D-33: an invite link is shown once; opening it as someone with access says so
+  await submit(page, card('Personen mit Zugriff').getByRole('button', { name: 'Link erstellen' }));
+  const link = await page.getByLabel('Einladungslink').inputValue();
+  expect(link).toContain('/einladung/');
+  await page.getByRole('button', { name: 'Schliessen' }).click();
+  await expect(card('Personen mit Zugriff').getByText(/0 von 1 verwendet/)).toBeVisible();
 
   // Leaving edit mode drops unsaved input and hides the editing actions
   await page.getByLabel('Hersteller').fill('nicht gespeichert');
@@ -56,6 +70,15 @@ test('set up a house and run a balancing round', async ({ page }, info) => {
   // Start, open thermostats, record the outdoor temperature
   await page.getByRole('button', { name: 'Neuen Abgleich starten' }).click();
   await expect(page.getByText('Vorbereitung: Thermostate öffnen')).toBeVisible();
+  const processUrl = page.url();
+
+  // D-34: the start page lists what is due, and leads back to the process
+  await page.goto(new URL(link).pathname);
+  await expect(page.getByText('Du hast bereits Zugriff.')).toBeVisible();
+  await page.goto('/');
+  const due = card('Anstehend');
+  await due.getByRole('link', { name: /Thermostate öffnen/ }).filter({ hasText: house }).click();
+  await expect(page).toHaveURL(processUrl);
   await page.getByRole('button', { name: /Thermostate sind offen/ }).click();
   await page.getByLabel('Aktuelle Aussentemperatur').fill('2');
   await page.getByRole('button', { name: 'Erfassen' }).click();
