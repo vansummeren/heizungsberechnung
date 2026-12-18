@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useOffline } from './offline';
 
 export interface Resource<T> {
   data: T | null;
@@ -14,6 +15,8 @@ export function useResource<T>(load: () => Promise<T>, deps: unknown[]): Resourc
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
+  // Entries sent from the outbox: load the server's state again (D-35).
+  const { revision } = useOffline();
 
   useEffect(() => {
     let alive = true;
@@ -26,7 +29,7 @@ export function useResource<T>(load: () => Promise<T>, deps: unknown[]): Resourc
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+  }, [...deps, tick, revision]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { data, error, loading, reload, set: setData };

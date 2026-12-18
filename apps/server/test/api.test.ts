@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { CreatedInvite, DueItem, HouseDetail, InvitePreview, ProcessState, Sharing } from '@hb/shared';
+import type { CreatedInvite, DueItem, HouseDetail, HouseExport, InvitePreview, ProcessState, Sharing } from '@hb/shared';
 import { buildApp } from '../src/app.js';
 import { Sealer } from '../src/auth/crypto.js';
 import { SessionStore } from '../src/auth/sessions.js';
@@ -221,6 +221,30 @@ describe('process guardrails', () => {
     expect(res.statusCode).toBe(status);
     if (status === 409) expect(res.json().error).toBe('weather_gate');
     else expect(res.json().changes[0]).toMatchObject({ gateOverride: tempC === 8, outdoorTempC: tempC });
+  });
+
+  it('judges a change sent later from the outbox by the weather when it was made (D-35)', async () => {
+    const owner = await newUser('offline1');
+    const house = await setupHouse(owner);
+    // The reading was current when the change was made 14 h ago, but is stale now.
+    const state = await startProcess(owner, house, [{ tempC: 2, hoursAgo: 15 }]);
+    const madeAt = new Date(Date.now() - 14 * 3_600_000).toISOString();
+    const pid = state.process.id;
+    expect((await call(owner, 'POST', `/processes/${pid}/changes`, shiftChange(state, -3))).json().error).toBe('weather_gate');
+    const sent = await ok<ProcessState>(await call(owner, 'POST', `/processes/${pid}/changes`, shiftChange(state, -3, { createdAt: madeAt })), 201);
+    expect(sent.changes[0]).toMatchObject({ createdAt: madeAt, outdoorTempC: 2 });
+    // A time in the future counts as now (stale reading: refused).
+    const future = shiftChange(sent, -6, { createdAt: new Date(Date.now() + 86_400_000).toISOString() });
+    expect((await call(owner, 'POST', `/processes/${pid}/changes`, future)).json().error).toBe('weather_gate');
+    // A reading recorded after the change does not count for it.
+    await ok(await call(owner, 'POST', `/processes/${pid}/readings`, { id: randomUUID(), tempC: 1 }), 201);
+    const before = shiftChange(sent, -6, { createdAt: new Date(Date.now() - 20 * 3_600_000).toISOString() });
+    expect((await call(owner, 'POST', `/processes/${pid}/changes`, before)).json().error).toBe('weather_gate');
+    const rolled = await ok<ProcessState>(
+      await call(owner, 'POST', `/processes/${pid}/changes/${sent.changes[0]!.id}/rollback`, { id: randomUUID(), createdAt: madeAt }),
+      201,
+    );
+    expect(rolled.changes.find((c) => c.reason === 'rollback')?.createdAt).toBe(madeAt);
   });
 
   it('keeps curve and valve values in the change log while a process is active', async () => {
@@ -546,5 +570,34 @@ describe('due list (D-34)', () => {
     await sql`UPDATE outdoor_readings SET recorded_at = now() - interval '2 days' WHERE process_id = ${p.id}`;
     due = await ok(await call(owner, 'GET', '/due'));
     expect(due).toEqual([expect.objectContaining({ kind: 'record_outdoor' })]);
+  });
+});
+
+describe('data export (D-36)', () => {
+  it('exports the house with curves, rooms and history; process shares see only their process', async () => {
+    const owner = await newUser('export1');
+    const helper = await newUser('export2');
+    const house = await setupHouse(owner);
+    const state = await startProcess(owner, house);
+    const pid = state.process.id;
+    const withChange = await ok<ProcessState>(await call(owner, 'POST', `/processes/${pid}/changes`, shiftChange(state, -3)), 201);
+    await ok(await call(owner, 'POST', `/processes/${pid}/observations`, { id: randomUUID(), roomId: house.rooms.find((r) => r.name === 'Wohnen')!.id, feedback: 'too_warm', valvesOpen: true }), 201);
+    await sql`INSERT INTO process_shares (process_id, user_id, role) VALUES (${pid}, ${helper.userId}, 'viewer')`;
+
+    const x = await ok<HouseExport>(await call(owner, 'GET', `/houses/${house.id}/export`));
+    expect(x).toMatchObject({ format: 'heizungsabgleich-export', version: 1, house: { name: 'Haus Muster' } });
+    expect(x.circuits[0]).toMatchObject({ name: 'Heizkörper', slope: 1.4, shift: -3 });
+    expect(x.circuits[0]!.supplyTempC.map((p) => p.outdoorC)).toEqual([-10, -5, 0, 5, 10]);
+    expect(x.circuits[0]!.supplyTempC[0]!.supplyC).toBeGreaterThan(x.circuits[0]!.supplyTempC[4]!.supplyC);
+    expect(x.rooms.find((r) => r.name === 'Wohnen')).toMatchObject({ circuitName: 'Heizkörper', lastFeedback: { feedback: 'too_warm' } });
+    expect(x.rooms[0]!.emitters[0]).toEqual({ name: null, type: 'radiator', valveType: 'standard', setting: 6, scaleMax: 6, flowLMin: null });
+    expect(x.processes[0]!.changes[0]).toMatchObject({ target: 'Heizkörper', parameter: 'shift', oldValue: 0, newValue: -3 });
+    expect(withChange.changes).toHaveLength(1);
+
+    // A second process the helper has no share on stays out of their export.
+    await ok(await call(owner, 'POST', `/houses/${house.id}/processes`, { name: 'Später' }), 201);
+    expect((await ok<HouseExport>(await call(owner, 'GET', `/houses/${house.id}/export`))).processes).toHaveLength(2);
+    expect((await ok<HouseExport>(await call(helper, 'GET', `/houses/${house.id}/export`))).processes.map((p) => p.name)).toEqual(['Winter 2027']);
+    expect((await call(await newUser('export3'), 'GET', `/houses/${house.id}/export`)).statusCode).toBe(404);
   });
 });

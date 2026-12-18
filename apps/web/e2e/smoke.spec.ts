@@ -101,6 +101,16 @@ test('set up a house and run a balancing round', async ({ page }, info) => {
   await expect(log.getByText('rückgängig gemacht')).toBeVisible();
   await expect(log.getByText('−2 → 0')).toBeVisible();
 
+  // D-36: summary with the curve and the rooms, downloadable as CSV
+  await page.getByRole('link', { name: `← ${house}` }).click();
+  await page.getByRole('link', { name: 'Zusammenfassung und Export' }).click();
+  await expect(page.getByRole('heading', { name: `Zusammenfassung «${house}»` })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Vorlauf bei −10 °C' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Küche/Essen' })).toBeVisible();
+  const csv = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'CSV herunterladen' }).click();
+  expect((await csv).suggestedFilename()).toMatch(/\.csv$/);
+
   // Theme switch: the in-app choice overrides the system setting
   await page.getByRole('radio', { name: 'Dunkel' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

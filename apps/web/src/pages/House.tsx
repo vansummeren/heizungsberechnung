@@ -109,6 +109,9 @@ export function House() {
           )}
         </div>
         <p className="text-ink-muted">{t('house.quickStart')}</p>
+        <Link to={`/haus/${h.id}/zusammenfassung`} className="mt-1 inline-block text-sm font-medium underline">
+          {t('export.link')}
+        </Link>
         {isOwner && !canEdit && h.circuits.length === 0 && (
           <div className="mt-3">
             <Notice>{t('house.editHint')}</Notice>

@@ -11,8 +11,9 @@ import {
   type ProcessState,
   type Room,
 } from '@hb/shared';
-import { api } from '../lib/api';
+import { ApiError, api, syncOutbox } from '../lib/api';
 import { errorText } from '../lib/errors';
+import { offline, useOffline, type QueuedEntry } from '../lib/offline';
 import { formatDayTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Input, Notice, cx } from '../components/ui';
@@ -35,6 +36,7 @@ export function Process() {
   const { pid = '' } = useParams();
   const { t } = useTranslation();
   const state = useResource(() => api.process(pid), [pid]);
+  const { queue } = useOffline();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -58,7 +60,10 @@ export function Process() {
   const { process: p, house, evaluation } = s;
   const canEdit = house.role !== 'viewer';
   const active = p.status === 'active';
-  const ctx: Ctx = { s, run, busy, canEdit, active };
+  // D-35: entries made offline and not sent yet are part of the state, marked as such.
+  const pending = new Set(queue.filter((q) => !q.error && q.entry.processId === p.id).map((q) => q.entry.body.id));
+  const refused = queue.filter((q) => q.error && q.entry.processId === p.id);
+  const ctx: Ctx = { s, run, busy, canEdit, active, pending };
 
   return (
     <div className="space-y-5">
@@ -77,6 +82,8 @@ export function Process() {
           <Notice tone="warm">{error}</Notice>
         </div>
       )}
+
+      {refused.length > 0 && <RefusedCard ctx={ctx} refused={refused} />}
 
       {p.status === 'completed' && (
         <Card title={t('process.completedTitle')}>
@@ -131,6 +138,8 @@ interface Ctx {
   busy: boolean;
   canEdit: boolean;
   active: boolean;
+  /** Ids of entries waiting in the outbox. */
+  pending: ReadonlySet<string>;
 }
 
 // ---------------------------------------------------------------- weather
@@ -467,6 +476,7 @@ function RoomsCard({ ctx }: { ctx: Ctx }) {
                   {last && (
                     <span className="text-xs text-ink-muted">
                       {t('process.lastFeedback', { feedback: t(`enums.feedback.${last.feedback}`), time: formatDayTime(last.createdAt) })}
+                      {ctx.pending.has(last.id) && <span className="ml-2"><Badge tone="gate">{t('offline.notSent')}</Badge></span>}
                     </span>
                   )}
                 </div>
@@ -535,6 +545,7 @@ function LogCard({ ctx }: { ctx: Ctx }) {
                 <Badge>{t(`enums.reason.${c.reason}`)}</Badge>
                 {c.stable && <Badge tone="perfect">{t('process.stable')}</Badge>}
                 {c.rolledBack && <Badge>{t('process.rolledBack')}</Badge>}
+                {ctx.pending.has(c.id) && <Badge tone="gate">{t('offline.notSent')}</Badge>}
                 {c.gateOverride && <Badge tone="gate">{t('process.gateOverride')}</Badge>}
                 {c.createdByName && <span className="text-ink-muted">{c.createdByName}</span>}
                 {c.note && <span className="text-ink-muted">„{c.note}“</span>}
@@ -544,7 +555,7 @@ function LogCard({ ctx }: { ctx: Ctx }) {
                   <Button variant="ghost" className="min-h-8 px-2" disabled={ctx.busy} onClick={() => void ctx.run(() => api.rollback(s.process.id, c.id))}>
                     {t('process.rollback')}
                   </Button>
-                  {!c.stable && c.targetType === 'circuit' && (
+                  {!c.stable && c.targetType === 'circuit' && !ctx.pending.has(c.id) && (
                     <Button variant="ghost" className="min-h-8 px-2" disabled={ctx.busy} onClick={() => void ctx.run(() => api.markStable(s.process.id, c.id))}>
                       {t('process.markStable')}
                     </Button>
@@ -555,6 +566,77 @@ function LogCard({ ctx }: { ctx: Ctx }) {
           ))}
         </ul>
       )}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- refused offline entries (D-35)
+
+/**
+ * Entries made offline that the server refused when they were sent (e.g. someone else
+ * changed the value in the meantime, or the weather did not allow the change). They
+ * stay until the person discards them; a version conflict can be sent again as is.
+ */
+function RefusedCard({ ctx, refused }: { ctx: Ctx; refused: QueuedEntry[] }) {
+  const { t } = useTranslation();
+  const { s } = ctx;
+  const roomName = (id: string) => s.house.rooms.find((r) => r.id === id)?.name ?? '?';
+  const targetName = (type: 'circuit' | 'emitter', id: string) =>
+    type === 'circuit'
+      ? (s.house.circuits.find((c) => c.id === id)?.name ?? '?')
+      : (s.house.rooms.find((r) => r.emitters.some((e) => e.id === id))?.name ?? '?');
+
+  const describe = ({ entry: e }: QueuedEntry): string => {
+    switch (e.kind) {
+      case 'reading':
+        return t('offline.entry.reading', { temp: formatTemp(e.body.tempC) });
+      case 'observation':
+        return t('offline.entry.observation', { room: roomName(e.body.roomId), feedback: t(`enums.feedback.${e.body.feedback}`) });
+      case 'change':
+        return t('offline.entry.change', {
+          target: targetName(e.body.targetType, e.body.targetId),
+          parameter: t(`enums.parameter.${e.body.parameter}`),
+          value: formatNumber(e.body.newValue),
+        });
+      case 'rollback':
+        return t('offline.entry.rollback');
+    }
+  };
+  const when = (q: QueuedEntry) => ('recordedAt' in q.entry.body ? q.entry.body.recordedAt : q.entry.body.createdAt);
+
+  const sendAnyway = (q: QueuedEntry) => {
+    offline.retry(q.entry.body.id, (e) => {
+      if (e.kind !== 'change') return e;
+      const { expectedVersion: _v, ...body } = e.body;
+      return { ...e, body };
+    });
+    void syncOutbox();
+  };
+
+  return (
+    <Card title={t('offline.refusedTitle')}>
+      <p className="mb-3 text-sm text-ink-muted">{t('offline.refusedText')}</p>
+      <ul className="divide-y divide-hairline">
+        {refused.map((q) => (
+          <li key={q.entry.body.id} className="space-y-2 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-medium">{describe(q)}</span>
+              <span className="num text-xs text-ink-muted">{formatDayTime(when(q))}</span>
+            </div>
+            <Notice tone="warm">{errorText(t, new ApiError(q.error!.status, q.error!.code, q.error!.details))}</Notice>
+            <div className="flex flex-wrap gap-2">
+              {q.error!.code === 'conflict' && (
+                <Button className="min-h-8 px-2" onClick={() => sendAnyway(q)}>
+                  {t('offline.sendAnyway')}
+                </Button>
+              )}
+              <Button variant="danger" className="min-h-8 px-2" onClick={() => offline.remove(q.entry.body.id)}>
+                {t('offline.discard')}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
