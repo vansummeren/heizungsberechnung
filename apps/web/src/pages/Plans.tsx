@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   circuitLengthRows,
   floorElevations,
@@ -8,6 +9,7 @@ import {
   type Floor,
   type HouseDetail,
   type LengthHint,
+  type Manifold,
   type PipeRun,
 } from '@hb/shared';
 import { api } from '../lib/api';
@@ -379,16 +381,9 @@ function PlanUpload({ floor, m, onDone }: { floor: Floor; m: Mutation; onDone: (
 function ManifoldsCard({ house, setHouse, canEdit }: CardProps) {
   const { t } = useTranslation();
   const m = useHouseMutation(setHouse);
-  const [name, setName] = useState('');
-  const [circuitId, setCircuitId] = useState('');
-  const [floorId, setFloorId] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
   const circuitName = (id: string | null) => house.circuits.find((c) => c.id === id)?.name ?? t('plan.anyCircuit');
   const floorLabel = (id: string | null) => house.floors.find((f) => f.id === id)?.label ?? t('plan.noFloor');
-
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
-    if (await m.run(() => api.addManifold(house.id, { name, circuitId: circuitId || null, floorId: floorId || null }))) setName('');
-  };
 
   return (
     <Card title={t('plan.manifolds')}>
@@ -396,62 +391,122 @@ function ManifoldsCard({ house, setHouse, canEdit }: CardProps) {
       {house.manifolds.length === 0 ? (
         <p className="text-sm text-ink-muted">{t('plan.noManifoldsYet')}</p>
       ) : (
-        <ul className="divide-y divide-hairline">
-          {house.manifolds.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <div>
-                <div className="font-medium">{x.name}</div>
-                <div className="text-sm text-ink-muted">
-                  {circuitName(x.circuitId)} · {floorLabel(x.floorId)}
+        <ul className="divide-y divide-hairline" data-testid="manifolds">
+          {house.manifolds.map((x) =>
+            editing === x.id ? (
+              <li key={x.id} className="py-3">
+                <ManifoldForm house={house} m={m} manifold={x} onDone={() => setEditing(null)} />
+              </li>
+            ) : (
+              <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div>
+                  <div className="font-medium">{x.name}</div>
+                  <div className="text-sm text-ink-muted">
+                    {circuitName(x.circuitId)} · {floorLabel(x.floorId)}
+                  </div>
                 </div>
-              </div>
-              {canEdit && (
-                <Button
-                  variant="danger"
-                  disabled={m.busy}
-                  onClick={() => window.confirm(`${x.name}: ${t('common.delete')}?`) && void m.run(() => api.deleteManifold(x.id))}
-                >
-                  {t('common.delete')}
-                </Button>
-              )}
-            </li>
-          ))}
+                {canEdit && (
+                  <div className="flex items-center gap-2">
+                    <Button className="min-h-9 px-3" onClick={() => setEditing(x.id)}>
+                      {t('house.change')}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      className="min-h-9 px-3"
+                      disabled={m.busy}
+                      onClick={() => window.confirm(deleteManifoldText(t, house, x)) && void m.run(() => api.deleteManifold(x.id))}
+                    >
+                      {t('common.delete')}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            ),
+          )}
         </ul>
       )}
       {canEdit && (
-        <form onSubmit={add} className="mt-3 grid gap-2 border-t border-hairline pt-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
-          <Field label={t('plan.manifoldName')}>{(id) => <Input id={id} value={name} required onChange={(e) => setName(e.target.value)} />}</Field>
-          <Field label={t('house.circuit')}>
-            {(id) => (
-              <Select id={id} value={circuitId} onChange={(e) => setCircuitId(e.target.value)}>
-                <option value="">{t('plan.anyCircuit')}</option>
-                {house.circuits.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label={t('house.floor')}>
-            {(id) => (
-              <Select id={id} value={floorId} onChange={(e) => setFloorId(e.target.value)}>
-                <option value="">{t('plan.noFloor')}</option>
-                {house.floors.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Button type="submit" variant="primary" disabled={m.busy || !name.trim()}>
-            {t('plan.addManifold')}
-          </Button>
-        </form>
+        <div className="mt-3 border-t border-hairline pt-3">
+          <ManifoldForm house={house} m={m} />
+        </div>
       )}
       <Errors m={m} />
     </Card>
+  );
+}
+
+/** Deleting a manifold deletes the pipe runs from and to it (server cascade), so name them. */
+function deleteManifoldText(t: TFunction, house: HouseDetail, manifold: Manifold): string {
+  const runs = house.pipeRuns.filter((p) => p.fromManifoldId === manifold.id || p.toManifoldId === manifold.id);
+  const head = t('plan.deleteManifoldConfirm', { name: manifold.name });
+  if (runs.length === 0) return head;
+  const generatorName = t('plan.generatorNode');
+  const list = runs.map((p) => `• ${runLabel(house, p, generatorName)}`).join('\n');
+  return `${head}\n\n${t('plan.deleteManifoldRuns', { count: runs.length })}\n${list}`;
+}
+
+function ManifoldForm({ house, m, manifold, onDone }: { house: HouseDetail; m: Mutation; manifold?: Manifold; onDone?: () => void }) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(manifold?.name ?? '');
+  const [circuitId, setCircuitId] = useState(manifold?.circuitId ?? '');
+  const [floorId, setFloorId] = useState(manifold?.floorId ?? '');
+  // The position is in pixels of the old floor's plan, so it does not carry over.
+  const losesPosition = manifold != null && manifold.posX != null && floorId !== (manifold.floorId ?? '');
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const body = { name: name.trim(), circuitId: circuitId || null, floorId: floorId || null };
+    if (manifold) {
+      const patch = losesPosition ? { ...body, posX: null, posY: null } : body;
+      if (await m.run(() => api.updateManifold(manifold.id, patch))) onDone?.();
+    } else if (await m.run(() => api.addManifold(house.id, body))) {
+      setName('');
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
+      <Field label={t('plan.manifoldName')}>{(id) => <Input id={id} value={name} required onChange={(e) => setName(e.target.value)} />}</Field>
+      <Field label={t('house.circuit')}>
+        {(id) => (
+          <Select id={id} value={circuitId} onChange={(e) => setCircuitId(e.target.value)}>
+            <option value="">{t('plan.anyCircuit')}</option>
+            {house.circuits.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={t('house.floor')}>
+        {(id) => (
+          <Select id={id} value={floorId} onChange={(e) => setFloorId(e.target.value)}>
+            <option value="">{t('plan.noFloor')}</option>
+            {house.floors.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      {manifold ? (
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary" disabled={m.busy || !name.trim()}>
+            {t('common.save')}
+          </Button>
+          <Button type="button" onClick={onDone}>
+            {t('common.cancel')}
+          </Button>
+        </div>
+      ) : (
+        <Button type="submit" variant="primary" disabled={m.busy || !name.trim()}>
+          {t('plan.addManifold')}
+        </Button>
+      )}
+      {losesPosition && <p className="text-sm text-ink-muted sm:col-span-4">{t('plan.manifoldMoveHint')}</p>}
+    </form>
   );
 }
 
