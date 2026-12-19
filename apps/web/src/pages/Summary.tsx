@@ -1,11 +1,11 @@
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { HouseExport } from '@hb/shared';
+import { compareLoads, type HouseExport } from '@hb/shared';
 import { api } from '../lib/api';
 import { download, fileName, roomsCsv } from '../lib/exportCsv';
-import { formatDate, formatMeters, formatDateTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
+import { formatDate, formatFixed, formatMeters, formatDateTime, formatNumber, formatSlope, formatTemp, formatWatts } from '../lib/format';
 import { useResource } from '../lib/useResource';
-import { Badge, Button, Card } from '../components/ui';
+import { Badge, Button, Card, Figure, Notice } from '../components/ui';
 import { PageTitle } from '../components/graphics';
 
 const th = 'px-2 py-1.5 text-left text-xs font-medium text-ink-muted';
@@ -25,6 +25,7 @@ export function Summary() {
   if (data.loading && !data.data) return <p className="text-ink-muted">{t('common.loading')}</p>;
   if (!data.data) return <p className="text-ink-muted">{t('error.notFound')}</p>;
   const x = data.data;
+  const withEnvelope = x.rooms.some((r) => r.envelope != null);
   const temps = x.circuits.find((c) => c.supplyTempC.length > 0)?.supplyTempC.map((p) => p.outdoorC) ?? [];
 
   return (
@@ -102,6 +103,8 @@ export function Summary() {
         </div>
       </Card>
 
+      {(withEnvelope || x.heatLoad.consumption != null) && <HeatLoad x={x} />}
+
       <Card title={t('house.rooms')}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -110,6 +113,7 @@ export function Summary() {
                 <th className={th}>{t('house.roomName')}</th>
                 <th className={th}>{t('house.circuit')}</th>
                 <th className={th}>{t('house.targetTemp')}</th>
+                {withEnvelope && <th className={th}>{t('envelope.load')}</th>}
                 <th className={th}>{t('house.emitters')}</th>
                 <th className={th}>{t('export.lastFeedback')}</th>
               </tr>
@@ -129,6 +133,11 @@ export function Summary() {
                   </td>
                   <td className={td}>{r.circuitName ?? t('house.unassigned')}</td>
                   <td className={`${td} num`}>{formatTemp(r.targetTempC)}</td>
+                  {withEnvelope && (
+                    <td className={`${td} num`}>
+                      {r.envelope ? <RoomLoad e={r.envelope} /> : t('common.none')}
+                    </td>
+                  )}
                   <td className={`${td} num`}>
                     {r.emitters.length === 0 && t('common.none')}
                     {r.emitters.map((e, i) => (
@@ -194,6 +203,73 @@ export function Summary() {
         <ProcessHistory key={p.id} p={p} />
       ))}
     </div>
+  );
+}
+
+type RoomEnvelope = NonNullable<HouseExport['rooms'][number]['envelope']>;
+
+/** D-42 per room: heat load (or H without θe), floor area and W/m². */
+function RoomLoad({ e }: { e: RoomEnvelope }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div className="whitespace-nowrap">{e.loadW != null ? formatWatts(e.loadW) : t('envelope.hUnit', { value: formatFixed(e.hWK, 1) })}</div>
+      {e.floorAreaM2 != null && (
+        <div className="whitespace-nowrap text-xs text-ink-muted">
+          {formatFixed(e.floorAreaM2, 1)} m²
+          {e.loadW != null && e.floorAreaM2 > 0 && ` · ${t('envelope.loadPerArea', { value: formatNumber(Math.round(e.loadW / e.floorAreaM2)) })}`}
+        </div>
+      )}
+      {e.incomplete && <Badge tone="warm">{t('envelope.roomIncomplete')}</Badge>}
+    </>
+  );
+}
+
+/** D-42: the heat load estimate of the house and the check against the consumption. */
+function HeatLoad({ x }: { x: HouseExport }) {
+  const { t } = useTranslation();
+  const h = x.heatLoad;
+  const rooms = x.rooms.filter((r) => r.envelope != null);
+  const area = rooms.reduce((a, r) => a + (r.envelope!.floorAreaM2 ?? 0), 0);
+  const incomplete = rooms.filter((r) => r.envelope!.incomplete).map((r) => r.name);
+  const cmp = compareLoads(h.loadW, h.consumption?.loadW ?? null);
+  return (
+    <Card title={t('envelope.title')} aside={<Badge>{t('envelope.estimateLabel')}</Badge>}>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Figure
+          label={t('envelope.load')}
+          value={formatWatts(h.loadW)}
+          sub={h.loadW != null && area > 0 ? t('envelope.loadPerArea', { value: formatNumber(Math.round(h.loadW / area)) }) : undefined}
+        />
+        <Figure label={t('envelope.hTotal')} value={t('envelope.hUnit', { value: formatFixed(h.hWK, 1) })} sub={t('envelope.roomsCounted', { count: rooms.length })} />
+        <Figure label={t('envelope.zoneLoss')} value={formatWatts(h.zoneW)} />
+        {h.consumption && <Figure label={t('envelope.consumptionLoad')} value={formatWatts(h.consumption.loadW)} />}
+      </div>
+      <p className="mt-3 text-sm text-ink-muted">
+        {t('export.heatLoadBasis', {
+          design: h.settings.designOutdoorC == null ? '–' : formatTemp(h.settings.designOutdoorC, 0),
+          airChange: formatFixed(h.settings.airChangeRate, 2),
+          bridge: formatFixed(h.settings.thermalBridgeWM2K, 2),
+        })}
+      </p>
+      {h.settings.designOutdoorC == null && (
+        <div className="mt-3">
+          <Notice>{t('envelope.noDesignOutdoor')}</Notice>
+        </div>
+      )}
+      {incomplete.length > 0 && (
+        <div className="mt-3">
+          <Notice tone="warm">{t('export.incompleteRooms', { rooms: incomplete.join(', ') })}</Notice>
+        </div>
+      )}
+      {cmp && (
+        <div className="mt-3">
+          <Notice tone={cmp.deviates ? 'warm' : 'perfect'}>
+            {t('envelope.ratio', { value: formatNumber(Math.round(cmp.ratio * 100)) })}. {cmp.deviates ? t('envelope.deviates') : t('envelope.matches')}
+          </Notice>
+        </div>
+      )}
+    </Card>
   );
 }
 

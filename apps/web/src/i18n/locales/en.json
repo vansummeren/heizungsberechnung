@@ -412,6 +412,10 @@
       "circuit": "Circuit",
       "targetTemp": "Target temperature (°C)",
       "volume": "Volume (m³)",
+      "floorArea": "Floor area (m²)",
+      "heatLossH": "Heat loss H (W/K)",
+      "heatLoad": "Heat load (W, estimated)",
+      "envelopeIncomplete": "Envelope incomplete",
       "emitter": "Heat emitter",
       "emitterType": "Type",
       "valve": "Valve",
@@ -425,7 +429,9 @@
       "shift": "Shift",
       "supplyAtDesign": "Supply at -10 °C (estimated)",
       "pipeLength": "Pipe length from heat generator (m)"
-    }
+    },
+    "heatLoadBasis": "Basis: θe {{design}}, air change {{airChange}} 1/h, thermal bridge allowance {{bridge}} W/m²K. An estimate without sun and internal gains, not a heat load calculation to SIA 384/2 or EN 12831.",
+    "incompleteRooms": "Incomplete, so the heat load is too low there: {{rooms}}"
   },
   "plan": {
     "title": "Plans and pipe network",
@@ -598,7 +604,11 @@
     "roomIncomplete": "incomplete",
     "roomReview": "check",
     "noSurfaces": "No surfaces yet.",
-    "noOutline": "No outline with scale. Draw the room on the plan page to create walls from its outline; otherwise enter surfaces by hand.",
+    "noOutline": "No outline yet. Draw the room on the plan page to create walls from its outline; otherwise enter surfaces by hand.",
+    "outlineNoScale": "The outline is there, but {{floor}} has no scale: without it the outline gives no area, volume or wall lengths.",
+    "setScale": "Set the scale for {{floor}}",
+    "scaleMissing_one": "{{floors}} has no scale. Its outlines only count once you measure a known distance on the plan page.",
+    "scaleMissing_other": "{{floors}} have no scale. Their outlines only count once you measure a known distance on each plan.",
     "fromOutline": "Create walls from outline",
     "fromOutlineHint": "Adds a wall for every outline edge without one, plus floor and ceiling. New surfaces first face a heated room: set adjacency and construction for exterior walls.",
     "outlineAlt": "Outline of {{name}} with numbered edges",
