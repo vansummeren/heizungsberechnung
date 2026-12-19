@@ -1,16 +1,19 @@
 // JSON shapes of the REST API (/api/v1). Dates travel as ISO strings.
 import type {
+  Adjacency,
   ChangeParameter,
   ChangeReason,
   ChangeTargetType,
   CircuitStatus,
   EmitterType,
+  EnergyCarrier,
   Feedback,
   GeneratorType,
   HouseRole,
   InsulationGrade,
   ProcessStatus,
   SupplyLevel,
+  SurfaceType,
   ValveType,
 } from './index.js';
 import type { ProcessEvaluation } from './engine/recommend.js';
@@ -143,10 +146,69 @@ export interface Room extends Placement {
   name: string;
   targetTempC: number;
   volumeM3: number | null;
+  /** Air changes per hour for the heat load estimate (D-42); null uses the house's. */
+  airChangeRate: number | null;
   undersizedSuspect: boolean;
   undersizedNote: string | null;
   sortOrder: number;
   emitters: Emitter[];
+}
+
+/**
+ * An envelope surface of a room (D-42). A wall may come from an edge of the room's
+ * outline (`edgeIndex`), then its area follows the outline; floor and ceiling without
+ * an area take the outline's. Windows and doors have a parent wall and its adjacency.
+ */
+export interface RoomSurface {
+  id: string;
+  roomId: string;
+  kind: SurfaceType;
+  parentId: string | null;
+  edgeIndex: number | null;
+  /** Entered area in m²; null takes it from the outline. */
+  areaM2: number | null;
+  /** Key in the U-value catalogue (CONSTRUCTIONS). */
+  construction: string | null;
+  /** Own U-value in W/m²K; wins over the construction's. */
+  uValue: number | null;
+  /** Null for windows and doors, which take their wall's. */
+  adjacency: Adjacency | null;
+  adjacentRoomId: string | null;
+  /** The outline edge it came from is gone; the owner should check it. */
+  needsReview: boolean;
+  sortOrder: number;
+}
+
+/** House-wide assumptions of the heat load estimate (D-42). */
+export interface EnvelopeSettings {
+  /** Design outdoor temperature of the site; no default, the load is shown only once it is entered. */
+  designOutdoorC: number | null;
+  airChangeRate: number;
+  /** Flat thermal bridge surcharge on surfaces to outside air or ground. */
+  thermalBridgeWM2K: number;
+  tempUnheatedC: number;
+  tempCellarC: number;
+  tempGroundC: number;
+  /** Null: the cold attic counts at the design outdoor temperature. */
+  tempAtticC: number | null;
+}
+
+export interface ConsumptionYear {
+  year: number;
+  /** In the carrier's unit: l, m³, kg or kWh. */
+  amount: number;
+}
+
+/** Inputs of the consumption check (D-42); null values use the carrier's defaults. */
+export interface ConsumptionSettings {
+  energyCarrier: EnergyCarrier | null;
+  /** kWh per unit of the carrier. */
+  heatingValueKwh: number | null;
+  /** Heating efficiency, or the annual COP for electricity (heat pump). */
+  efficiency: number | null;
+  hotWaterShare: number;
+  fullLoadHours: number;
+  years: ConsumptionYear[];
 }
 
 export interface ProcessSummary {
@@ -172,6 +234,9 @@ export interface HouseDetail {
   floors: Floor[];
   manifolds: Manifold[];
   pipeRuns: PipeRun[];
+  surfaces: RoomSurface[];
+  envelope: EnvelopeSettings;
+  consumption: ConsumptionSettings;
 }
 
 /** Latest room feedback the person may see, for the 3D view (FR-01d). */
@@ -412,7 +477,37 @@ export interface HouseExport {
     /** Pipe length from the heat generator (one way), when pipe runs are recorded. */
     supplyLengthM: number | null;
     emitters: Omit<Emitter, 'id' | 'roomId' | 'version'>[];
+    /** D-42; null when no envelope surface is recorded for the room. */
+    envelope: {
+      floorAreaM2: number | null;
+      airChangeRate: number;
+      /** W/K against the design outdoor temperature (transmission incl. thermal bridges, ventilation). */
+      hWK: number;
+      /** W to zones with a fixed temperature. */
+      zoneW: number;
+      loadW: number | null;
+      incomplete: boolean;
+      surfaces: {
+        kind: SurfaceType;
+        /** Index within the room's surfaces for walls holding windows and doors. */
+        inWall: number | null;
+        adjacency: Adjacency | null;
+        adjacentRoom: string | null;
+        areaM2: number | null;
+        netAreaM2: number | null;
+        construction: string | null;
+        uValue: number | null;
+      }[];
+    } | null;
   }[];
+  /** D-42: heat load estimate and consumption check; labelled estimates, not EN 12831. */
+  heatLoad: {
+    settings: EnvelopeSettings;
+    hWK: number;
+    zoneW: number;
+    loadW: number | null;
+    consumption: (Omit<ConsumptionSettings, 'years'> & { years: ConsumptionYear[]; loadW: number | null }) | null;
+  };
   processes: {
     id: string;
     name: string;

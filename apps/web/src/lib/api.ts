@@ -1,9 +1,11 @@
 import type {
   AcceptedInvite,
   Circuit,
+  ConsumptionSettings,
   CreatedInvite,
   DueItem,
   Emitter,
+  EnvelopeSettings,
   Floor,
   Generator,
   HouseDetail,
@@ -23,9 +25,10 @@ import type {
   ProcessSummary,
   Room,
   RoomStatus,
+  RoomSurface,
   Sharing,
 } from '@hb/shared';
-import { applyPending, type PendingEntry } from '@hb/shared';
+import { applyPending, ENVELOPE_DEFAULTS, type PendingEntry } from '@hb/shared';
 import { offline } from './offline';
 
 export class ApiError extends Error {
@@ -97,7 +100,7 @@ async function get<T>(path: string): Promise<T> {
     return normalize(cached.data);
   }
 }
-const send = <T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) =>
+const send = <T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown) =>
   request<T>(`/api/v1${path}`, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 
 /** A house cached by an app version before the plan module has no network lists yet. */
@@ -108,6 +111,26 @@ function normalize<T>(data: T): T {
     for (const f of h.floors) f.level ??= null;
     h.manifolds ??= [];
     h.pipeRuns ??= [];
+    // Cached before the building envelope (D-42)
+    h.surfaces ??= [];
+    for (const r of h.rooms ?? []) r.airChangeRate ??= null;
+    h.envelope ??= {
+      designOutdoorC: null,
+      airChangeRate: ENVELOPE_DEFAULTS.airChangeRate,
+      thermalBridgeWM2K: ENVELOPE_DEFAULTS.thermalBridgeWM2K,
+      tempUnheatedC: ENVELOPE_DEFAULTS.tempUnheatedC,
+      tempCellarC: ENVELOPE_DEFAULTS.tempCellarC,
+      tempGroundC: ENVELOPE_DEFAULTS.tempGroundC,
+      tempAtticC: null,
+    };
+    h.consumption ??= {
+      energyCarrier: null,
+      heatingValueKwh: null,
+      efficiency: null,
+      hotWaterShare: ENVELOPE_DEFAULTS.hotWaterShare,
+      fullLoadHours: ENVELOPE_DEFAULTS.fullLoadHours,
+      years: [],
+    };
   };
   if (data && typeof data === 'object') {
     const d = data as Partial<HouseDetail> & { house?: Partial<HouseDetail> };
@@ -127,6 +150,9 @@ type PipeRunInput = Partial<Omit<PipeRun, 'id'>> & { circuitId: string };
 type CircuitInput = Partial<Omit<Circuit, 'id' | 'status' | 'version'>> & { name: string };
 type RoomInput = Partial<Omit<Room, 'id' | 'emitters' | 'undersizedSuspect' | 'undersizedNote'>> & { name: string };
 type EmitterInput = Partial<Omit<Emitter, 'id' | 'roomId' | 'version'>> & Pick<Emitter, 'type'>;
+type SurfaceInput = Partial<Omit<RoomSurface, 'id' | 'roomId' | 'needsReview'>> & Pick<RoomSurface, 'kind'>;
+type SurfacePatch = Partial<Omit<SurfaceInput, 'kind' | 'parentId'>>;
+type EnvelopeInput = Partial<EnvelopeSettings & Omit<ConsumptionSettings, 'years'>>;
 
 export const api = {
   /** null when not logged in. */
@@ -193,6 +219,15 @@ export const api = {
   addPipeRun: (houseId: string, b: PipeRunInput) => send<HouseDetail>('POST', `/houses/${houseId}/pipe-runs`, b),
   updatePipeRun: (id: string, b: Partial<PipeRunInput>) => send<HouseDetail>('PATCH', `/pipe-runs/${id}`, b),
   deletePipeRun: (id: string) => send<HouseDetail>('DELETE', `/pipe-runs/${id}`),
+  // FR-01c: building envelope and heat load estimate (owners, D-42)
+  updateEnvelope: (houseId: string, b: EnvelopeInput) => send<HouseDetail>('PATCH', `/houses/${houseId}/envelope`, b),
+  putConsumption: (houseId: string, year: number, amount: number) =>
+    send<HouseDetail>('PUT', `/houses/${houseId}/consumption/${year}`, { amount }),
+  deleteConsumption: (houseId: string, year: number) => send<HouseDetail>('DELETE', `/houses/${houseId}/consumption/${year}`),
+  addSurface: (roomId: string, b: SurfaceInput) => send<HouseDetail>('POST', `/rooms/${roomId}/surfaces`, b),
+  surfacesFromOutline: (roomId: string) => send<HouseDetail>('POST', `/rooms/${roomId}/surfaces/from-outline`),
+  updateSurface: (id: string, b: SurfacePatch) => send<HouseDetail>('PATCH', `/surfaces/${id}`, b),
+  deleteSurface: (id: string) => send<HouseDetail>('DELETE', `/surfaces/${id}`),
   roomStatus: (houseId: string) => get<RoomStatus[]>(`/houses/${houseId}/room-status`),
 
   createProcess: (houseId: string, b: { name: string; settlingDays?: number }) =>

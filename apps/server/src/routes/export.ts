@@ -1,6 +1,15 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { EXPORT_OUTDOOR_TEMPS, estimateSupplyTempC, runLength, supplyLengths, type HouseExport, type PipeRun } from '@hb/shared';
+import {
+  consumptionEstimate,
+  estimateSupplyTempC,
+  EXPORT_OUTDOOR_TEMPS,
+  houseEstimate,
+  runLength,
+  supplyLengths,
+  type HouseExport,
+  type PipeRun,
+} from '@hb/shared';
 import type { Sql } from '../db/index.js';
 import { loadHouse, loadProcessState } from '../domain/load.js';
 import { requireHouse } from '../domain/access.js';
@@ -49,6 +58,32 @@ export async function exportRoutes(app: FastifyInstance, { sql }: { sql: Sql }):
     const lastFeedback = (roomId: string) => {
       const last = observations.filter((o) => o.roomId === roomId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
       return last ? { feedback: last.feedback, at: last.createdAt } : null;
+    };
+
+    const estimate = houseEstimate(house);
+    const consumption = consumptionEstimate(house.consumption);
+    const roomEnvelope = (roomId: string): HouseExport['rooms'][number]['envelope'] => {
+      const e = estimate.rooms.find((x) => x.roomId === roomId);
+      if (!e) return null;
+      const own = house.surfaces.filter((s) => s.roomId === roomId);
+      return {
+        floorAreaM2: round2(e.floorAreaM2),
+        airChangeRate: e.airChangeRate,
+        hWK: round1(e.hTransWK + e.hVentWK),
+        zoneW: Math.round(e.zoneW),
+        loadW: e.loadW == null ? null : Math.round(e.loadW),
+        incomplete: e.incomplete,
+        surfaces: own.map((s, i) => ({
+          kind: s.kind,
+          inWall: s.parentId ? own.findIndex((p) => p.id === s.parentId) : null,
+          adjacency: s.adjacency,
+          adjacentRoom: s.adjacentRoomId ? (roomName.get(s.adjacentRoomId) ?? null) : null,
+          areaM2: round2(e.surfaces[i]!.areaM2),
+          netAreaM2: round2(e.surfaces[i]!.netAreaM2),
+          construction: s.construction,
+          uValue: e.surfaces[i]!.u,
+        })),
+      };
     };
 
     return {
@@ -110,7 +145,17 @@ export async function exportRoutes(app: FastifyInstance, { sql }: { sql: Sql }):
         lastFeedback: lastFeedback(r.id),
         supplyLengthM: round2(lengths.get(r.id)?.lengthM ?? null),
         emitters: r.emitters.map(({ id: _i, roomId: _r, version: _v, ...e }) => e),
+        envelope: roomEnvelope(r.id),
       })),
+      heatLoad: {
+        settings: house.envelope,
+        hWK: round1(estimate.hWK),
+        zoneW: Math.round(estimate.zoneW),
+        loadW: estimate.loadW == null ? null : Math.round(estimate.loadW),
+        consumption: house.consumption.energyCarrier
+          ? { ...house.consumption, loadW: consumption ? Math.round(consumption.loadW) : null }
+          : null,
+      },
       processes: states.map((s) => ({
         id: s.process.id,
         name: s.process.name,

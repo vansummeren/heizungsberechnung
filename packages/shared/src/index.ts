@@ -39,11 +39,18 @@ export function roomHeatingType(emitters: ReadonlyArray<{ type: EmitterType }>):
   return 'none';
 }
 
-export const SURFACE_TYPES = ['wall', 'window', 'floor', 'ceiling'] as const;
+/** D-42: envelope surfaces of a room; windows and doors belong to a wall. */
+export const SURFACE_TYPES = ['wall', 'window', 'door', 'floor', 'ceiling'] as const;
 export type SurfaceType = (typeof SURFACE_TYPES)[number];
+export const OPENING_TYPES = ['window', 'door'] as const;
 
-export const ADJACENCIES = ['outside', 'heated_room', 'unheated_room', 'cellar', 'cold_attic'] as const;
+/** D-42: what lies behind a surface. */
+export const ADJACENCIES = ['outside', 'heated_room', 'unheated_room', 'cellar', 'cold_attic', 'ground'] as const;
 export type Adjacency = (typeof ADJACENCIES)[number];
+
+/** D-42: energy carriers for the consumption check. */
+export const ENERGY_CARRIERS = ['oil', 'gas', 'pellets', 'electricity'] as const;
+export type EnergyCarrier = (typeof ENERGY_CARRIERS)[number];
 
 export const PROCESS_STATUSES = ['setup', 'active', 'completed', 'archived'] as const;
 export type ProcessStatus = (typeof PROCESS_STATUSES)[number];
@@ -94,3 +101,4 @@ export * from './due.js';
 export * from './state.js';
 export * from './network.js';
 export * from './floors.js';
+export * from './envelope.js';

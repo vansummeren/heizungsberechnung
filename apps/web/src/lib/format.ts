@@ -55,3 +55,16 @@ const dateOnly = new Intl.DateTimeFormat(DEFAULT_LOCALE, { dateStyle: 'short' })
 export function formatDate(iso: string | null | undefined): string {
   return iso ? dateOnly.format(new Date(iso)) : '–';
 }
+
+/** Fixed decimals, e.g. U-values (1.75) or the air change rate (0.50). */
+export function formatFixed(value: number | null | undefined, digits: number): string {
+  if (value == null || Number.isNaN(value)) return '–';
+  return minus(nf(digits).format(value));
+}
+
+/** Power in watts, rounded to 10 W below 10 kW: «4 830 W», «12.4 kW». */
+export function formatWatts(value: number | null | undefined): string {
+  if (value == null || Number.isNaN(value)) return '–';
+  if (Math.abs(value) >= 10_000) return `${minus(nf(1).format(value / 1000))} kW`;
+  return `${minus(nf(0).format(Math.round(value / 10) * 10))} W`;
+}

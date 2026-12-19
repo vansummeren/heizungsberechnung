@@ -22,6 +22,9 @@ const KNOWN = [
   'invalid_endpoints',
   'invalid_reference',
   'plan_missing',
+  'invalid_surface',
+  'edge_taken',
+  'no_outline',
 ] as const;
 
 /** User-facing text for a failed API call. */

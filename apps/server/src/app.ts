@@ -19,6 +19,7 @@ import { sharingRoutes } from './routes/sharing.js';
 import { exportRoutes } from './routes/export.js';
 import { dueRoutes } from './routes/due.js';
 import { planRoutes } from './routes/plans.js';
+import { envelopeRoutes } from './routes/envelope.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -129,6 +130,7 @@ export async function buildApp({ cfg, sql }: AppDeps): Promise<FastifyInstance> 
       await api.register(dueRoutes, { sql });
       await api.register(exportRoutes, { sql });
       await api.register(planRoutes, { sql, cfg });
+      await api.register(envelopeRoutes, { sql });
     },
     { prefix: '/api/v1' },
   );
