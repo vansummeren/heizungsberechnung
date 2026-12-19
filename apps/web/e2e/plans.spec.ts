@@ -4,8 +4,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // FR-01b and FR-01d: upload a plan, calibrate it, place a manifold and the heat
 // generator, trace a pipe, read the pipe lengths, upload a PDF page, open the 3D view.
 
-async function submit(page: Page, button: Locator) {
-  const answered = page.waitForResponse((r) => r.url().includes('/api/') && r.request().method() !== 'GET');
+/** Clicks and waits for the save to be answered; `path` picks the request when a click sends several. */
+async function submit(page: Page, button: Locator, path = '/api/') {
+  const answered = page.waitForResponse((r) => r.url().includes(path) && r.request().method() !== 'GET');
   await button.click();
   expect((await answered).ok()).toBe(true);
 }
@@ -73,6 +74,18 @@ async function tap(plan: Locator, fx: number, fy: number) {
   await plan.click({ position: { x: box.width * fx, y: box.height * fy } });
 }
 
+
+/** Picks the room's floor; the first time a floor is named, it is created (D-37: storey number from its name). */
+async function chooseFloor(page: Page, floor: string) {
+  const select = page.getByLabel('Geschoss', { exact: true });
+  const existing = select.locator('option', { hasText: `${floor} (` });
+  if ((await existing.count()) > 0) await select.selectOption({ label: (await existing.first().textContent())! });
+  else {
+    await select.selectOption({ label: 'Neues Geschoss …' });
+    await page.getByLabel('Name des Geschosses').fill(floor);
+  }
+}
+
 test('plan, manifolds, pipe lengths and the 3D view', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -90,8 +103,10 @@ test('plan, manifolds, pipe lengths and the 3D view', async ({ page }, info) => 
   await submit(page, page.getByRole('button', { name: 'Heizkreis hinzufügen' }));
   for (const room of ['Wohnen', 'Bad']) {
     await page.getByLabel('Raum', { exact: true }).fill(room);
-    await page.getByLabel('Geschoss').fill('EG');
-    await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }));
+    await chooseFloor(page, 'EG');
+    await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }), '/rooms');
+    // The form starts over once the room is in the list
+    await expect(page.getByLabel('Raum', { exact: true })).toHaveValue('');
   }
   await page.getByRole('button', { name: 'Fertig' }).click();
 
@@ -104,9 +119,12 @@ test('plan, manifolds, pipe lengths and the 3D view', async ({ page }, info) => 
   // EG exists through the rooms; add the cellar
   const floors = card('Geschosse');
   await floors.getByLabel('Bezeichnung').last().fill('KG');
+  // D-37: the storey number follows from the name until typed in
+  await expect(floors.getByLabel('Stockwerk').last()).toHaveValue('-1');
   await floors.getByLabel('Boden auf (m)').last().fill('-2.6');
   await submit(page, floors.getByRole('button', { name: 'Geschoss hinzufügen' }));
-  await expect(page.getByRole('tab', { name: 'KG' })).toBeVisible();
+  // Ordered by storey, not by when they were added
+  await expect(page.getByRole('tab')).toHaveText(['KG', 'EG']);
 
   // Upload an image plan for EG
   await page.getByLabel('Plan hochladen').setInputFiles({ name: 'eg.png', mimeType: 'image/png', buffer: png(800, 600) });

@@ -59,6 +59,7 @@ export async function exportRoutes(app: FastifyInstance, { sql }: { sql: Sql }):
       generators: house.generators.map(({ id: _id, floorId: _f, posX: _x, posY: _y, ...g }) => g),
       floors: house.floors.map((f) => ({
         label: f.label,
+        level: f.level,
         elevationM: f.elevationM,
         heightM: f.heightM,
         hasPlan: f.plan != null,

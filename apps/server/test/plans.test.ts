@@ -85,12 +85,31 @@ describe('plan images (D-38)', () => {
     let house = await setupHouse(owner);
     await sql`INSERT INTO house_memberships (house_id, user_id, role) VALUES (${house.id}, ${viewer.userId}, 'viewer')`;
 
-    house = await ok(await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'KG', elevationM: -2.6, heightM: 2.3 }), 201);
-    expect((await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'KG' })).statusCode).toBe(409);
-    // EG exists already: created through the rooms' floorLabel
-    expect(house.floors.map((f) => f.label).sort()).toEqual(['EG', 'KG']);
+    // D-37: a new floor needs its storey number
+    expect((await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'KG' })).statusCode).toBe(400);
+    expect((await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'KG', level: 100 })).statusCode).toBe(400);
+    house = await ok(await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'KG', level: -1, elevationM: -2.6, heightM: 2.3 }), 201);
+    expect((await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'KG', level: -1 })).statusCode).toBe(409);
+    // EG exists already: created through the rooms' floorLabel, its number guessed from the label
+    expect(house.floors.map((f) => [f.label, f.level])).toEqual([
+      ['KG', -1],
+      ['EG', 0],
+    ]);
     const kg = house.floors.find((f) => f.label === 'KG')!;
-    expect(kg).toMatchObject({ elevationM: -2.6, heightM: 2.3, plan: null, scalePxPerM: null });
+    expect(kg).toMatchObject({ level: -1, elevationM: -2.6, heightM: 2.3, plan: null, scalePxPerM: null });
+
+    // Ordered by number, not by when they were added: the attic goes above
+    house = await ok(await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'Dach', level: 2 }), 201);
+    house = await ok(await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'OG', level: 1 }), 201);
+    expect(house.floors.map((f) => f.label)).toEqual(['KG', 'EG', 'OG', 'Dach']);
+    const dach = house.floors.find((f) => f.label === 'Dach')!;
+    house = await ok(await call(owner, 'PATCH', `/floors/${dach.id}`, { level: -2 }));
+    expect(house.floors.map((f) => f.label)).toEqual(['Dach', 'KG', 'EG', 'OG']);
+    house = await ok(await call(owner, 'DELETE', `/floors/${dach.id}`));
+    // Rooms follow their floor's number: a room moved to the OG goes after the EG rooms
+    const first = house.rooms[0]!;
+    house = await ok(await call(owner, 'PATCH', `/rooms/${first.id}`, { floorLabel: 'OG' }));
+    expect(house.rooms.at(-1)!.id).toBe(first.id);
 
     const before = files().length;
     const png = makePng(400, 300);
@@ -144,7 +163,7 @@ describe('manifolds and pipe runs (FR-01b)', () => {
     const circuitId = house.circuits[0]!.id;
     const eg = house.floors.find((f) => f.label === 'EG')!;
     house = await ok(await call(owner, 'PATCH', `/floors/${eg.id}`, { elevationM: 0, scalePxPerM: 100 }));
-    house = await ok(await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'KG', elevationM: -2.6 }), 201);
+    house = await ok(await call(owner, 'POST', `/houses/${house.id}/floors`, { label: 'KG', level: -1, elevationM: -2.6 }), 201);
     const kg = house.floors.find((f) => f.label === 'KG')!;
     house = await ok(await call(owner, 'PATCH', `/floors/${kg.id}`, { scalePxPerM: 50 }));
 
@@ -204,7 +223,7 @@ describe('manifolds and pipe runs (FR-01b)', () => {
     house = await ok(await call(owner, 'PATCH', `/pipe-runs/${branch!.id}`, { fromManifoldId: m.id, verticalM: null }));
 
     const exp = await ok<HouseExport>(await call(owner, 'GET', `/houses/${house.id}/export`));
-    // Same sort order: by elevation, cellar first
+    // Same order as everywhere: by storey number, cellar first
     expect(exp.floors.map((f) => [f.label, f.calibrated])).toEqual([
       ['KG', true],
       ['EG', true],
@@ -232,7 +251,7 @@ describe('manifolds and pipe runs (FR-01b)', () => {
     const house = await setupHouse(owner);
     await sql`INSERT INTO house_memberships (house_id, user_id, role) VALUES (${house.id}, ${editor.userId}, 'editor')`;
     expect((await call(editor, 'POST', `/houses/${house.id}/manifolds`, { name: 'V' })).statusCode).toBe(403);
-    expect((await call(editor, 'POST', `/houses/${house.id}/floors`, { label: 'OG' })).statusCode).toBe(403);
+    expect((await call(editor, 'POST', `/houses/${house.id}/floors`, { label: 'OG', level: 1 })).statusCode).toBe(403);
     expect((await call(editor, 'PATCH', `/rooms/${house.rooms[0]!.id}`, { posX: 1, posY: 1 })).statusCode).toBe(403);
     expect((await call(editor, 'GET', `/houses/${house.id}`)).json().pipeRuns).toEqual([]);
   });

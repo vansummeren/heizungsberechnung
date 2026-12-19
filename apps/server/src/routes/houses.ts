@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   EMITTER_TYPES,
   GENERATOR_TYPES,
+  guessFloorLevel,
   INSULATION_GRADES,
   SUPPLY_LEVELS,
   VALVE_TYPES,
@@ -132,10 +133,13 @@ async function assertNoHistory(sql: Sql, kind: 'circuit' | 'room' | 'emitter', t
   if (row) throw new HttpError(409, 'has_history');
 }
 
+/** A floor by label, created if new; its storey number is guessed from the label (D-37). */
 async function floorId(sql: Sql, houseId: string, label: string | null): Promise<string | null> {
   if (!label) return null;
+  const levels = await sql<{ level: number | null }[]>`SELECT level FROM floors WHERE house_id = ${houseId}`;
+  const level = guessFloorLevel(label, levels.map((f) => f.level));
   const [row] = await sql<{ id: string }[]>`
-    INSERT INTO floors (house_id, label) VALUES (${houseId}, ${label})
+    INSERT INTO floors (house_id, label, level) VALUES (${houseId}, ${label}, ${level})
     ON CONFLICT (house_id, label) DO UPDATE SET label = EXCLUDED.label
     RETURNING id`;
   return row!.id;

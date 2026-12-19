@@ -5,16 +5,30 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // is covered by the API tests; this checks that the screens work together.
 
 /** Clicks and waits until the change it sends has been answered. */
-async function submit(page: Page, button: Locator) {
-  const answered = page.waitForResponse((r) => r.url().includes('/api/') && r.request().method() !== 'GET');
+/** Clicks and waits for the save to be answered; `path` picks the request when a click sends several. */
+async function submit(page: Page, button: Locator, path = '/api/') {
+  const answered = page.waitForResponse((r) => r.url().includes(path) && r.request().method() !== 'GET');
   await button.click();
   expect((await answered).ok()).toBe(true);
 }
 
+/** Picks the room's floor; the first time a floor is named, it is created (D-37: storey number from its name). */
+async function chooseFloor(page: Page, floor: string) {
+  const select = page.getByLabel('Geschoss', { exact: true });
+  const existing = select.locator('option', { hasText: `${floor} (` });
+  if ((await existing.count()) > 0) await select.selectOption({ label: (await existing.first().textContent())! });
+  else {
+    await select.selectOption({ label: 'Neues Geschoss …' });
+    await page.getByLabel('Name des Geschosses').fill(floor);
+  }
+}
+
 async function addRoom(page: Page, room: string, floor: string, setting: string) {
   await page.getByLabel('Raum', { exact: true }).fill(room);
-  await page.getByLabel('Geschoss').fill(floor);
-  await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }));
+  await chooseFloor(page, floor);
+  await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }), '/rooms');
+  // The form starts over once the room is in the list
+  await expect(page.getByLabel('Raum', { exact: true })).toHaveValue('');
   const row = page.locator('li', { hasText: room }).first();
   await row.getByLabel('Voreinstellung').fill(setting);
   await submit(page, row.getByRole('button', { name: 'Hinzufügen' }));

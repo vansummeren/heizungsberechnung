@@ -178,7 +178,10 @@
     "minSupplyTempHint": "am Regler abgelesen, optional",
     "curveLocked": "Während der Abgleich läuft, änderst du Steigung und Niveau über den Abgleich.",
     "valveLocked": "Während der Abgleich läuft, änderst du Voreinstellung und Durchfluss über den Abgleich.",
-    "circuitLocked": "Während der Abgleich läuft, bleibt der Heizkreis eines Raums fest."
+    "circuitLocked": "Während der Abgleich läuft, bleibt der Heizkreis eines Raums fest.",
+    "noFloor": "Kein Geschoss",
+    "newFloor": "Neues Geschoss …",
+    "newFloorLabel": "Name des Geschosses"
   },
   "process": {
     "weather": "Aussentemperatur",
@@ -420,13 +423,12 @@
     "intro": "Optional: Grundrisse hochladen, Wärmeerzeuger, Verteiler und Räume einzeichnen und Leitungen nachziehen. Daraus schätzt die App die Leitungslängen. Für den Abgleich selbst brauchst du das nicht.",
     "view3d": "3D-Ansicht",
     "floors": "Geschosse",
-    "floorsHint": "Höhe des Bodens über dem untersten Geschoss in Metern. Daraus ergeben sich die Steigleitungen zwischen den Geschossen.",
+    "floorsHint": "Das Stockwerk bestimmt die Reihenfolge: Erdgeschoss 0, darüber 1, 2 usw., darunter −1, −2 usw. «Boden auf» ist freiwillig: Leer ergibt er sich aus dem Stockwerk und den Raumhöhen (sonst 2.5 m) plus 0.3 m Decke. Daraus ergeben sich die Steigleitungen zwischen den Geschossen.",
     "floorLabel": "Bezeichnung",
     "elevation": "Boden auf (m)",
     "height": "Raumhöhe (m)",
-    "sortOrder": "Reihenfolge",
     "addFloor": "Geschoss hinzufügen",
-    "noFloors": "Noch keine Geschosse. Ein Geschoss entsteht auch, wenn du bei einem Raum eines angibst.",
+    "noFloors": "Noch keine Geschosse. Du kannst ein Geschoss auch beim Erfassen eines Raums anlegen.",
     "deleteFloorConfirm": "Geschoss «{{label}}» löschen? Der Plan und alles darauf Eingezeichnete werden entfernt. Räume und Leitungen bleiben erhalten.",
     "noPlan": "Für dieses Geschoss ist noch kein Plan hochgeladen.",
     "upload": "Plan hochladen",
@@ -516,7 +518,12 @@
     "afcExplain": "AFC-Ventile begrenzen den Durchfluss selbst, die Leitungslänge beeinflusst die Verteilung dort nicht. Bleibt ein Raum mit AFC-Ventil zu kalt, liegt es eher am Rohrquerschnitt.",
     "noLengths": "Noch keine Leitungen zu Räumen erfasst.",
     "generatorNode": "Wärmeerzeuger",
-    "editHint": "Tippe auf «Bearbeiten», um Pläne hochzuladen und einzuzeichnen."
+    "editHint": "Tippe auf «Bearbeiten», um Pläne hochzuladen und einzuzeichnen.",
+    "level": "Stockwerk",
+    "levelHint": "Erdgeschoss 0, darüber 1, 2 usw., darunter −1, −2 usw.",
+    "levelValue": "Stockwerk {{level}}",
+    "levelUnknown": "Stockwerk fehlt",
+    "levelMissing": "Bei {{labels}} fehlt das Stockwerk. Diese Geschosse stehen am Schluss und in der 3D-Ansicht zuoberst, bis du es einträgst."
   },
   "view3d": {
     "title": "3D-Ansicht",

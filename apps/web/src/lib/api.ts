@@ -104,6 +104,8 @@ const send = <T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unkno
 function normalize<T>(data: T): T {
   const fill = (h: Partial<HouseDetail>) => {
     h.floors ??= [];
+    // Cached before storey numbers (D-37)
+    for (const f of h.floors) f.level ??= null;
     h.manifolds ??= [];
     h.pipeRuns ??= [];
   };

@@ -48,8 +48,8 @@ const room = (id: string, floorId: string | null, valveType: 'standard' | 'afc' 
 function house(): NetworkHouse {
   return {
     floors: [
-      { id: 'kg', label: 'KG', sortOrder: 0, elevationM: 0, heightM: 2.4, plan: null, scalePxPerM: 50 },
-      { id: 'eg', label: 'EG', sortOrder: 1, elevationM: 2.6, heightM: 2.5, plan: null, scalePxPerM: 100 },
+      { id: 'kg', label: 'KG', level: -1, elevationM: 0, heightM: 2.4, plan: null, scalePxPerM: 50 },
+      { id: 'eg', label: 'EG', level: 0, elevationM: 2.6, heightM: 2.5, plan: null, scalePxPerM: 100 },
     ],
     generators: [{ id: 'g', type: 'gas', manufacturer: null, model: null, manualNotes: null, floorId: 'kg', posX: 0, posY: 0 }],
     manifolds: [{ id: 'm', name: 'Verteiler EG', circuitId: 'c1', floorId: 'eg', posX: 0, posY: 0 }],

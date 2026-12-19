@@ -25,6 +25,7 @@ import { useResource } from '../lib/useResource';
 import { useHouseMutation } from '../lib/useHouseMutation';
 import { Badge, Button, Card, Explain, Field, Input, Notice, Select } from '../components/ui';
 import { SharingCard } from '../components/SharingCard';
+import { LevelInput, levelText, parseLevel, useLevelFromLabel } from '../components/FloorLevel';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 const str = (n: number | null | undefined): string => (n == null ? '' : String(n));
@@ -495,9 +496,24 @@ function CircuitsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHou
 
 interface RoomValues {
   name: string;
-  floorLabel: string | null;
+  floorId: string | null;
   circuitId: string | null;
   targetTempC: number;
+}
+
+/** A floor typed into the room form, created before the room (D-37: with its storey number). */
+interface NewFloorValues {
+  label: string;
+  level: number;
+}
+
+const NEW_FLOOR = 'new';
+
+/** Creates the new floor first, then saves the room on it. */
+async function saveRoom(houseId: string, v: RoomValues, floor: NewFloorValues | null, save: (v: RoomValues) => Promise<HouseDetail>) {
+  if (!floor) return save(v);
+  const house = await api.addFloor(houseId, floor);
+  return save({ ...v, floorId: house.floors.find((f) => f.label === floor.label)?.id ?? null });
 }
 
 function RoomForm({
@@ -514,12 +530,16 @@ function RoomForm({
   isNew: boolean;
   locked: boolean;
   busy: boolean;
-  onSubmit: (v: RoomValues) => void;
+  onSubmit: (v: RoomValues, newFloor: NewFloorValues | null) => void;
   onCancel?: () => void;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(initial.name);
-  const [floorLabel, setFloorLabel] = useState(initial.floorLabel ?? '');
+  const [floorChoice, setFloorChoice] = useState(initial.floorId ?? '');
+  const [newLabel, setNewLabel] = useState('');
+  const [newLevel, setNewLevel] = useLevelFromLabel(newLabel, house.floors);
+  const creating = floorChoice === NEW_FLOOR;
+  const newFloor = creating && newLabel.trim() && parseLevel(newLevel) != null ? { label: newLabel.trim(), level: parseLevel(newLevel)! } : null;
   // Follows the default (e.g. the first circuit, added after the form appeared) until picked.
   const [circuitChoice, setCircuitId] = useState<string | null>(null);
   const circuitId = circuitChoice ?? initial.circuitId ?? '';
@@ -527,7 +547,11 @@ function RoomForm({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    onSubmit({ name: name.trim(), floorLabel: floorLabel.trim() || null, circuitId: circuitId || null, targetTempC: toNum(target) ?? 20 });
+    if (creating && !newFloor) return;
+    onSubmit(
+      { name: name.trim(), floorId: creating ? null : floorChoice || null, circuitId: circuitId || null, targetTempC: toNum(target) ?? 20 },
+      newFloor,
+    );
   };
 
   return (
@@ -536,8 +560,27 @@ function RoomForm({
         {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Wohnzimmer" />}
       </Field>
       <Field label={t('house.floor')}>
-        {(id) => <Input id={id} value={floorLabel} onChange={(e) => setFloorLabel(e.target.value)} maxLength={60} placeholder="EG" />}
+        {(id) => (
+          <Select id={id} value={floorChoice} onChange={(e) => setFloorChoice(e.target.value)}>
+            <option value="">{t('house.noFloor')}</option>
+            {house.floors.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.level == null ? f.label : `${f.label} (${levelText(t, f.level)})`}
+              </option>
+            ))}
+            <option value={NEW_FLOOR}>{t('house.newFloor')}</option>
+          </Select>
+        )}
       </Field>
+      {creating && (
+        <div className="grid grid-cols-2 gap-3 sm:col-span-4 sm:grid-cols-4">
+          <Field label={t('house.newFloorLabel')}>
+            {(id) => <Input id={id} value={newLabel} onChange={(e) => setNewLabel(e.target.value)} required maxLength={60} placeholder="OG" />}
+          </Field>
+          <Field label={t('plan.level')}>{(id) => <LevelInput id={id} value={newLevel} onChange={setNewLevel} />}</Field>
+          <p className="col-span-2 self-end text-sm text-ink-muted">{t('plan.levelHint')}</p>
+        </div>
+      )}
       <Field label={t('house.circuit')}>
         {(id) => (
           <Select id={id} value={circuitId} disabled={locked} onChange={(e) => setCircuitId(e.target.value)}>
@@ -559,7 +602,7 @@ function RoomForm({
         </div>
       )}
       <div className="flex gap-2 sm:col-span-4">
-        <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
+        <Button type="submit" variant="primary" disabled={busy || !name.trim() || (creating && !newFloor)}>
           {isNew ? t('house.addRoom') : t('common.save')}
         </Button>
         {onCancel && (
@@ -580,8 +623,8 @@ function RoomsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHouse:
   // The add form keeps the circuit of the previous room: rooms are usually entered circuit by circuit.
   const defaultCircuit = house.circuits.some((c) => c.id === lastCircuit) ? lastCircuit : (house.circuits[0]?.id ?? null);
 
-  const add = async (v: RoomValues) => {
-    if (await m.run(() => api.addRoom(house.id, { ...v, sortOrder: house.rooms.length }))) {
+  const add = async (v: RoomValues, floor: NewFloorValues | null) => {
+    if (await m.run(() => saveRoom(house.id, v, floor, (r) => api.addRoom(house.id, { ...r, sortOrder: house.rooms.length })))) {
       setLastCircuit(v.circuitId);
       setAddRound((n) => n + 1);
     }
@@ -612,12 +655,12 @@ function RoomsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHouse:
         <div className="mt-4 border-t border-hairline pt-4">
           <RoomForm
             key={addRound}
-            initial={{ name: '', floorLabel: null, circuitId: defaultCircuit, targetTempC: 21 }}
+            initial={{ name: '', floorId: null, circuitId: defaultCircuit, targetTempC: 21 }}
             house={house}
             isNew
             locked={false}
             busy={m.busy}
-            onSubmit={(v) => void add(v)}
+            onSubmit={(v, floor) => void add(v, floor)}
           />
         </div>
       )}
@@ -636,9 +679,9 @@ function RoomRow({ room, house, canEdit, m }: { room: Room; house: HouseDetail; 
   const open = openChoice ?? room.emitters.length === 0;
   const [addRound, setAddRound] = useState(0);
 
-  const update = async (v: RoomValues) => {
-    const body = changes(room, v);
-    if (Object.keys(body).length === 0 || (await m.run(() => api.updateRoom(room.id, body)))) setEditing(false);
+  const update = async (v: RoomValues, floor: NewFloorValues | null) => {
+    const save = (r: RoomValues) => api.updateRoom(room.id, changes(room, r));
+    if ((!floor && Object.keys(changes(room, v)).length === 0) || (await m.run(() => saveRoom(house.id, v, floor, save)))) setEditing(false);
   };
 
   const addEmitter = async (v: EmitterValues) => {
@@ -662,7 +705,7 @@ function RoomRow({ room, house, canEdit, m }: { room: Room; house: HouseDetail; 
           isNew={false}
           locked={locked}
           busy={m.busy}
-          onSubmit={(v) => void update(v)}
+          onSubmit={(v, floor) => void update(v, floor)}
           onCancel={() => setEditing(false)}
         />
       ) : (

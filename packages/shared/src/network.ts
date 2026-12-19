@@ -1,6 +1,7 @@
 // FR-01b: pipe network on floor plans. Plain geometry and length estimates, shared by
 // the server (export) and the web app (plan screen, 3D view, offline engine input).
 import type { Floor, HouseDetail, PipeRun, PlanPoint, Room } from './api.js';
+import { floorElevations } from './floors.js';
 
 /** The parts of a house the network calculations read. */
 export type NetworkHouse = Pick<HouseDetail, 'floors' | 'generators' | 'manifolds' | 'rooms' | 'pipeRuns'>;
@@ -97,7 +98,7 @@ export interface RunLength {
   /** Horizontal length in metres; null when neither a path on a calibrated plan nor an estimate exists. */
   horizontalM: number | null;
   horizontalSource: 'path' | 'estimate' | null;
-  /** Rise or drop in metres: as entered, else the elevation difference of the two ends' floors. */
+  /** Rise or drop in metres: as entered, else the elevation difference of the two ends' floors (D-37: entered or from their storey numbers). */
   verticalM: number;
   verticalSource: 'entered' | 'floors' | null;
   totalM: number | null;
@@ -126,8 +127,10 @@ export function runLength(house: NetworkHouse, run: PipeRun): RunLength {
   } else {
     const from = runFrom(run);
     const to = runTo(run);
-    const a = floorById(house, from ? (nodeInfo(house, from)?.floorId ?? null) : null)?.elevationM;
-    const b = floorById(house, to ? (nodeInfo(house, to)?.floorId ?? null) : null)?.elevationM;
+    const elevations = floorElevations(house.floors);
+    const at = (floorId: string | null | undefined) => (floorId ? elevations.get(floorId) : null);
+    const a = at(from ? nodeInfo(house, from)?.floorId : null);
+    const b = at(to ? nodeInfo(house, to)?.floorId : null);
     if (a != null && b != null && a !== b) {
       verticalM = Math.abs(b - a);
       verticalSource = 'floors';
