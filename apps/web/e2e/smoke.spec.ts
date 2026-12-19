@@ -67,16 +67,19 @@ test('set up a house and run a balancing round', async ({ page }, info) => {
   await submit(page, card('Räume').getByRole('button', { name: 'Speichern' }));
   await expect(page.getByText('Küche/Essen')).toBeVisible();
 
-  // Deleting a room or circuit asks first; cancelled here, so both stay
+  // Deleting a room, emitter or circuit asks first; cancelled here, so both stay
   const dialogs: string[] = [];
   page.on('dialog', (d) => {
     dialogs.push(d.message());
     void d.dismiss();
   });
-  await card('Räume').locator('li', { hasText: 'Küche/Essen' }).getByRole('button', { name: 'Löschen' }).first().click();
+  const kitchen = card('Räume').locator('li', { hasText: 'Küche/Essen' }).first();
+  await kitchen.getByRole('button', { name: 'Löschen' }).first().click();
+  await kitchen.getByRole('button', { name: 'Löschen' }).nth(1).click();
   await card('Heizkreise (Stränge)').getByRole('button', { name: 'Löschen' }).click();
   expect(dialogs).toEqual([
     'Raum «Küche/Essen» mit seinen Heizflächen löschen?',
+    'Heizfläche «Heizkörper» in «Küche/Essen» löschen? Ventil und Einstellungen gehen verloren.',
     'Heizkreis «Heizkörper» löschen?\n\nDie 2 Räume dieses Heizkreises bleiben erhalten, sind danach aber keinem Heizkreis mehr zugeordnet.',
   ]);
   page.removeAllListeners('dialog');

@@ -147,8 +147,15 @@ export function PlanEditor({ house, floor, canEdit, m }: Props) {
     if (tool === 'generator' && generator) void m.run(() => api.updateGenerator(generator.id, none));
     if (tool === 'manifold' && selected) void m.run(() => api.updateManifold(selected, none));
     if (tool === 'marker' && selected) void m.run(() => api.updateRoom(selected, { posX: null, posY: null }));
-    if (tool === 'outline' && selected) void m.run(() => api.updateRoom(selected, { polygon: null }));
-    if (tool === 'pipe' && run) void m.run(() => api.updatePipeRun(run.id, { path: null }));
+    // An outline or a traced path takes a while to draw again, so those ask first.
+    if (tool === 'outline' && selected) {
+      const name = house.rooms.find((x) => x.id === selected)?.name ?? '';
+      if (window.confirm(t('plan.clearOutlineConfirm', { name }))) void m.run(() => api.updateRoom(selected, { polygon: null }));
+    }
+    if (tool === 'pipe' && run) {
+      const name = runLabel(house, run, t('plan.generatorNode'));
+      if (window.confirm(t('plan.clearPathConfirm', { name }))) void m.run(() => api.updatePipeRun(run.id, { path: null }));
+    }
   };
 
   // ------------------------------------------------------------ drawing helpers

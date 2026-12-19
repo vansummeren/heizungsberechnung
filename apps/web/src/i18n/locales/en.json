@@ -185,7 +185,8 @@
     "deleteRoomConfirm": "Delete room “{{name}}” with its emitters?",
     "deleteCircuitConfirm": "Delete circuit “{{name}}”?",
     "deleteCircuitRooms_one": "Its room is kept but no longer belongs to a circuit.",
-    "deleteCircuitRooms_other": "Its {{count}} rooms are kept but no longer belong to a circuit."
+    "deleteCircuitRooms_other": "Its {{count}} rooms are kept but no longer belong to a circuit.",
+    "deleteEmitterConfirm": "Delete emitter “{{name}}” in “{{room}}”? Its valve and settings are lost."
   },
   "process": {
     "weather": "Outdoor temperature",
@@ -382,7 +383,8 @@
       "observation": "{{room}}: {{feedback}}",
       "change": "{{target}} · {{parameter}} → {{value}}",
       "rollback": "Rollback of a change"
-    }
+    },
+    "discardConfirm": "Discard this unsent entry? It is lost and cannot be restored."
   },
   "export": {
     "title": "Summary “{{name}}”",
@@ -531,7 +533,9 @@
     "levelHint": "Ground floor 0, above 1, 2 etc., below −1, −2 etc.",
     "levelValue": "Storey {{level}}",
     "levelUnknown": "Storey missing",
-    "levelMissing": "{{labels}}: the storey is missing. These floors come last and on top in the 3D view until you enter it."
+    "levelMissing": "{{labels}}: the storey is missing. These floors come last and on top in the 3D view until you enter it.",
+    "clearOutlineConfirm": "Remove the outline of “{{name}}”?",
+    "clearPathConfirm": "Remove the traced path of “{{name}}”? The length from the plan is dropped."
   },
   "view3d": {
     "title": "3D view",

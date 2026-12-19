@@ -767,7 +767,7 @@ function RoomRow({ room, house, canEdit, m }: { room: Room; house: HouseDetail; 
                     <Button variant="ghost" className="min-h-8 px-2" onClick={() => setEditingEmitter(e.id)}>
                       {t('house.change')}
                     </Button>
-                    <Button variant="ghost" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteEmitter(e.id))}>
+                    <Button variant="ghost" className="min-h-8 px-2" onClick={() => window.confirm(t('house.deleteEmitterConfirm', { name: e.name ?? t(`enums.emitter.${e.type}`), room: room.name })) && void m.run(() => api.deleteEmitter(e.id))}>
                       {t('common.delete')}
                     </Button>
                   </>

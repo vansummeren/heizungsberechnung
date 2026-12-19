@@ -185,7 +185,8 @@
     "deleteRoomConfirm": "Raum «{{name}}» mit seinen Heizflächen löschen?",
     "deleteCircuitConfirm": "Heizkreis «{{name}}» löschen?",
     "deleteCircuitRooms_one": "Der Raum dieses Heizkreises bleibt erhalten, ist danach aber keinem Heizkreis mehr zugeordnet.",
-    "deleteCircuitRooms_other": "Die {{count}} Räume dieses Heizkreises bleiben erhalten, sind danach aber keinem Heizkreis mehr zugeordnet."
+    "deleteCircuitRooms_other": "Die {{count}} Räume dieses Heizkreises bleiben erhalten, sind danach aber keinem Heizkreis mehr zugeordnet.",
+    "deleteEmitterConfirm": "Heizfläche «{{name}}» in «{{room}}» löschen? Ventil und Einstellungen gehen verloren."
   },
   "process": {
     "weather": "Aussentemperatur",
@@ -382,7 +383,8 @@
       "observation": "{{room}}: {{feedback}}",
       "change": "{{target}} · {{parameter}} → {{value}}",
       "rollback": "Zurücksetzen einer Änderung"
-    }
+    },
+    "discardConfirm": "Diesen nicht gesendeten Eintrag verwerfen? Er geht verloren und kann nicht wiederhergestellt werden."
   },
   "export": {
     "title": "Zusammenfassung «{{name}}»",
@@ -531,7 +533,9 @@
     "levelHint": "Erdgeschoss 0, darüber 1, 2 usw., darunter −1, −2 usw.",
     "levelValue": "Stockwerk {{level}}",
     "levelUnknown": "Stockwerk fehlt",
-    "levelMissing": "Bei {{labels}} fehlt das Stockwerk. Diese Geschosse stehen am Schluss und in der 3D-Ansicht zuoberst, bis du es einträgst."
+    "levelMissing": "Bei {{labels}} fehlt das Stockwerk. Diese Geschosse stehen am Schluss und in der 3D-Ansicht zuoberst, bis du es einträgst.",
+    "clearOutlineConfirm": "Umriss von «{{name}}» entfernen?",
+    "clearPathConfirm": "Gezeichneten Verlauf von «{{name}}» entfernen? Die Länge aus dem Plan fällt weg."
   },
   "view3d": {
     "title": "3D-Ansicht",
