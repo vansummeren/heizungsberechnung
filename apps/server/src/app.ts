@@ -41,6 +41,14 @@ export async function buildApp({ cfg, sql }: AppDeps): Promise<FastifyInstance> 
     bodyLimit: 1024 * 1024,
   });
 
+  // A request without a body may still arrive chunked: proxies speaking HTTP/2 or /3 to
+  // the browser can turn an empty POST into "Transfer-Encoding: chunked" with no
+  // Content-Type, which Fastify would answer with 415. Accept it when it is really empty.
+  app.addContentTypeParser('*', { parseAs: 'buffer' }, (req, body: Buffer, done) => {
+    if (req.headers['content-type'] === undefined && body.length === 0) return done(null, undefined);
+    done(new HttpError(415, 'unsupported_media_type'));
+  });
+
   const sessions = new SessionStore(sql, new Sealer(cfg.SESSION_SECRET), cfg.SESSION_TTL_DAYS);
   await mkdir(cfg.PLAN_STORAGE_PATH, { recursive: true }).catch(() => {});
 
