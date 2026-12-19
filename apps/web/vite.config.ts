@@ -14,6 +14,7 @@ export default defineConfig({
       '/auth': 'http://localhost:3000',
     },
   },
-  build: { outDir: 'dist', sourcemap: true },
+  // The 3D view (three.js) is one lazy chunk of about 600 kB; the core app stays far below.
+  build: { outDir: 'dist', sourcemap: true, chunkSizeWarningLimit: 700 },
   test: { environment: 'jsdom', exclude: ['e2e/**', 'node_modules/**', 'dist/**'] },
 });

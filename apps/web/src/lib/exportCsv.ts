@@ -20,7 +20,7 @@ export function roomsCsv(x: HouseExport, t: TFunction): string {
   const header = (
     [
     'floor', 'room', 'circuit', 'targetTemp', 'volume', 'emitter', 'emitterType', 'valve', 'setting', 'scaleMax', 'flow',
-    'undersized', 'lastFeedback', 'lastFeedbackAt', 'slope', 'shift', 'supplyAtDesign',
+    'undersized', 'lastFeedback', 'lastFeedbackAt', 'slope', 'shift', 'supplyAtDesign', 'pipeLength',
     ] as const
   ).map((k) => field(t(`export.csv.${k}`)));
 
@@ -45,6 +45,7 @@ export function roomsCsv(x: HouseExport, t: TFunction): string {
       field(c?.slope),
       field(c?.shift),
       field(design),
+      field(r.supplyLengthM),
     ];
     return r.emitters.length > 0 ? r.emitters.map((e) => common(e)) : [common(null)];
   });

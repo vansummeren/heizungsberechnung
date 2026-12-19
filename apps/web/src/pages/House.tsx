@@ -22,6 +22,7 @@ import { api } from '../lib/api';
 import { errorText } from '../lib/errors';
 import { formatDateTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
 import { useResource } from '../lib/useResource';
+import { useHouseMutation } from '../lib/useHouseMutation';
 import { Badge, Button, Card, Explain, Field, Input, Notice, Select } from '../components/ui';
 import { SharingCard } from '../components/SharingCard';
 
@@ -36,40 +37,8 @@ function changes<V extends object>(before: { [K in keyof V]?: unknown }, after: 
 /** Curve, valve and circuit assignment belong to the change log while a process runs (FR-02). */
 const hasActiveProcess = (house: HouseDetail) => house.processes.some((p) => p.status === 'active');
 
-// Every card's mutation returns the whole house. Responses can arrive out of
-// order (two cards saved in quick succession), so only the response to the
-// most recently started mutation that has come back so far is applied; an
-// older one arriving later would drop the newer change from the screen.
-let started = 0;
-let applied = 0;
-
 type Mutation = ReturnType<typeof useMutation>;
-
-/** Runs a mutation that returns the new house, shows errors inline. */
-function useMutation(setHouse: (h: HouseDetail) => void) {
-  const { t } = useTranslation();
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<HouseDetail>): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    const seq = ++started;
-    try {
-      const house = await fn();
-      if (seq > applied) {
-        applied = seq;
-        setHouse(house);
-      }
-      return true;
-    } catch (e) {
-      setError(errorText(t, e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { run, busy, error };
-}
+const useMutation = useHouseMutation;
 
 export function House() {
   const { id = '' } = useParams();
@@ -109,9 +78,19 @@ export function House() {
           )}
         </div>
         <p className="text-ink-muted">{t('house.quickStart')}</p>
-        <Link to={`/haus/${h.id}/zusammenfassung`} className="mt-1 inline-block text-sm font-medium underline">
-          {t('export.link')}
-        </Link>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
+          <Link to={`/haus/${h.id}/zusammenfassung`} className="underline">
+            {t('export.link')}
+          </Link>
+          <Link to={`/haus/${h.id}/plan`} className="underline">
+            {t('plan.link')}
+          </Link>
+          {h.rooms.length > 0 && (
+            <Link to={`/haus/${h.id}/3d`} className="underline">
+              {t('plan.view3d')}
+            </Link>
+          )}
+        </div>
         {isOwner && !canEdit && h.circuits.length === 0 && (
           <div className="mt-3">
             <Notice>{t('house.editHint')}</Notice>

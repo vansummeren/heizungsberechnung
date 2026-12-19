@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { EXPORT_OUTDOOR_TEMPS, estimateSupplyTempC, type HouseExport } from '@hb/shared';
+import { EXPORT_OUTDOOR_TEMPS, estimateSupplyTempC, runLength, supplyLengths, type HouseExport, type PipeRun } from '@hb/shared';
 import type { Sql } from '../db/index.js';
 import { loadHouse, loadProcessState } from '../domain/load.js';
 import { requireHouse } from '../domain/access.js';
@@ -31,7 +31,19 @@ export async function exportRoutes(app: FastifyInstance, { sql }: { sql: Sql }):
     const states = await Promise.all(visible.map((p) => loadProcessState(sql, p.id, role)));
 
     const circuitName = new Map(house.circuits.map((c) => [c.id, c.name]));
+    const floorLabel = new Map(house.floors.map((f) => [f.id, f.label]));
+    const manifoldName = new Map(house.manifolds.map((m) => [m.id, m.name]));
+    const lengths = supplyLengths(house);
+    const round2 = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100);
     const roomName = new Map(house.rooms.map((r) => [r.id, r.name]));
+    const from = (p: PipeRun) =>
+      p.fromGeneratorId
+        ? { kind: 'generator' as const, name: null }
+        : { kind: 'manifold' as const, name: manifoldName.get(p.fromManifoldId!) ?? '?' };
+    const to = (p: PipeRun) =>
+      p.toManifoldId
+        ? { kind: 'manifold' as const, name: manifoldName.get(p.toManifoldId) ?? '?' }
+        : { kind: 'room' as const, name: roomName.get(p.toRoomId!) ?? '?' };
     const emitterRoom = new Map(house.rooms.flatMap((r) => r.emitters.map((e) => [e.id, r.name] as const)));
     const observations = states.flatMap((s) => s.observations);
     const lastFeedback = (roomId: string) => {
@@ -44,7 +56,31 @@ export async function exportRoutes(app: FastifyInstance, { sql }: { sql: Sql }):
       version: 1,
       exportedAt: new Date().toISOString(),
       house: { name: house.name, insulationGrade: house.insulationGrade },
-      generators: house.generators.map(({ id: _id, ...g }) => g),
+      generators: house.generators.map(({ id: _id, floorId: _f, posX: _x, posY: _y, ...g }) => g),
+      floors: house.floors.map((f) => ({
+        label: f.label,
+        elevationM: f.elevationM,
+        heightM: f.heightM,
+        hasPlan: f.plan != null,
+        calibrated: f.scalePxPerM != null,
+      })),
+      manifolds: house.manifolds.map((m) => ({
+        name: m.name,
+        circuitName: m.circuitId ? (circuitName.get(m.circuitId) ?? null) : null,
+        floor: m.floorId ? (floorLabel.get(m.floorId) ?? null) : null,
+      })),
+      pipeRuns: house.pipeRuns.map((p) => {
+        const l = runLength(house, p);
+        return {
+          circuitName: circuitName.get(p.circuitId) ?? '?',
+          from: from(p),
+          to: to(p),
+          diameterMm: p.diameterMm,
+          horizontalM: round2(l.horizontalM),
+          verticalM: round2(l.verticalM)!,
+          totalM: round2(l.totalM),
+        };
+      }),
       circuits: house.circuits.map((c) => ({
         id: c.id,
         name: c.name,
@@ -71,6 +107,7 @@ export async function exportRoutes(app: FastifyInstance, { sql }: { sql: Sql }):
         undersizedSuspect: r.undersizedSuspect,
         undersizedNote: r.undersizedNote,
         lastFeedback: lastFeedback(r.id),
+        supplyLengthM: round2(lengths.get(r.id)?.lengthM ?? null),
         emitters: r.emitters.map(({ id: _i, roomId: _r, version: _v, ...e }) => e),
       })),
       processes: states.map((s) => ({

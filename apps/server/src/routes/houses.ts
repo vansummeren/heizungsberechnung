@@ -13,10 +13,20 @@ import { HttpError, notFound, parse } from '../http.js';
 import { atLeast, houseOf, requireHouse } from '../domain/access.js';
 import { loadHouse } from '../domain/load.js';
 
-const uuid = z.string().uuid();
-const text = (max: number) => z.string().trim().min(1).max(max);
-const optText = (max: number) => z.string().trim().max(max).nullish().transform((v) => (v ? v : null));
-const num = (min: number, max: number) => z.number().finite().min(min).max(max);
+export const uuid = z.string().uuid();
+export const text = (max: number) => z.string().trim().min(1).max(max);
+export const optText = (max: number) => z.string().trim().max(max).nullish().transform((v) => (v ? v : null));
+export const num = (min: number, max: number) => z.number().finite().min(min).max(max);
+
+/** Plan coordinates in pixels (FR-01b); generous bounds, the plan itself is at most 8192 px. */
+const coord = num(-100_000, 100_000);
+export const planPoint = z.tuple([coord, coord]);
+/** Position on a floor plan; sent together with the floor it refers to. */
+export const placementFields = {
+  floorId: uuid.nullish(),
+  posX: coord.nullish(),
+  posY: coord.nullish(),
+};
 
 const houseBody = z.object({
   name: text(120),
@@ -28,6 +38,7 @@ const generatorBody = z.object({
   manufacturer: optText(120),
   model: optText(120),
   manualNotes: optText(4000),
+  ...placementFields,
 });
 
 // Field sets without defaults: zod 4 applies .default() even inside .partial(), which
@@ -58,12 +69,17 @@ const roomFields = z.object({
   targetTempC: num(10, 30),
   volumeM3: num(0, 10000).nullish(),
   sortOrder: z.number().int(),
+  ...placementFields,
+  polygon: z.array(planPoint).min(3).max(200).nullish(),
 });
 const roomCreate = roomFields.extend({
   targetTempC: roomFields.shape.targetTempC.default(20),
   sortOrder: roomFields.shape.sortOrder.default(0),
 });
-const roomPatch = roomFields.partial();
+const roomPatch = roomFields.partial().refine((r) => r.floorLabel === undefined || r.floorId === undefined, {
+  message: 'floorLabel and floorId are exclusive',
+  path: ['floorId'],
+});
 
 const emitterCreate = z
   .object({
@@ -79,14 +95,14 @@ const emitterCreate = z
     path: ['setting'],
   });
 
-type IdParams = FastifyRequest<{ Params: { id: string } }>;
+export type IdParams = FastifyRequest<{ Params: { id: string } }>;
 
 /** Drops absent keys, so an update never turns "not sent" into NULL. */
-function defined<T extends Record<string, unknown>>(obj: T): T {
+export function defined<T extends Record<string, unknown>>(obj: T): T {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
 }
 
-function id(value: string): string {
+export function id(value: string): string {
   if (!uuid.safeParse(value).success) throw notFound();
   return value;
 }
@@ -125,16 +141,39 @@ async function floorId(sql: Sql, houseId: string, label: string | null): Promise
   return row!.id;
 }
 
-/** A referenced circuit or generator must belong to the same house. */
-async function assertSameHouse(sql: Sql, houseId: string, ref: { circuitId?: string | null; generatorId?: string | null }) {
-  if (ref.circuitId) {
-    const [c] = await sql`SELECT 1 FROM circuits WHERE id = ${ref.circuitId} AND house_id = ${houseId}`;
-    if (!c) throw new HttpError(400, 'invalid_reference', { field: 'circuitId' });
-  }
+/** Referenced rows must belong to the same house; otherwise 400 invalid_reference. */
+export async function assertSameHouse(
+  sql: Sql,
+  houseId: string,
+  ref: {
+    circuitId?: string | null;
+    generatorId?: string | null;
+    floorId?: string | null;
+    manifoldId?: string | null;
+    roomId?: string | null;
+  },
+  field: Partial<Record<keyof typeof ref, string>> = {},
+) {
+  const check = async (key: keyof typeof ref, rows: PromiseLike<readonly unknown[]>) => {
+    if ((await rows).length === 0) throw new HttpError(400, 'invalid_reference', { field: field[key] ?? key });
+  };
+  if (ref.circuitId) await check('circuitId', sql`SELECT 1 FROM circuits WHERE id = ${ref.circuitId} AND house_id = ${houseId}`);
   if (ref.generatorId) {
-    const [g] = await sql`SELECT 1 FROM heat_generators WHERE id = ${ref.generatorId} AND house_id = ${houseId}`;
-    if (!g) throw new HttpError(400, 'invalid_reference', { field: 'generatorId' });
+    await check('generatorId', sql`SELECT 1 FROM heat_generators WHERE id = ${ref.generatorId} AND house_id = ${houseId}`);
   }
+  if (ref.floorId) await check('floorId', sql`SELECT 1 FROM floors WHERE id = ${ref.floorId} AND house_id = ${houseId}`);
+  if (ref.manifoldId) await check('manifoldId', sql`SELECT 1 FROM manifolds WHERE id = ${ref.manifoldId} AND house_id = ${houseId}`);
+  if (ref.roomId) await check('roomId', sql`SELECT 1 FROM rooms WHERE id = ${ref.roomId} AND house_id = ${houseId}`);
+}
+
+/** jsonb values must not travel as Postgres arrays. */
+export function jsonColumns<T extends Record<string, unknown>>(sql: Sql, row: T, keys: (keyof T)[]): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...row };
+  for (const k of keys) {
+    const v = row[k];
+    if (v !== undefined) out[k as string] = v === null ? null : sql.json(v as never);
+  }
+  return out;
 }
 
 export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): Promise<void> {
@@ -204,10 +243,9 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
   app.post('/houses/:id/generators', async (req: IdParams, reply) => {
     const houseId = id(req.params.id);
     await requireHouse(sql, user(req), houseId, 'owner');
-    const b = parse(generatorBody, req.body);
-    await sql`
-      INSERT INTO heat_generators (house_id, type, manufacturer, model, manual_notes)
-      VALUES (${houseId}, ${b.type}, ${b.manufacturer}, ${b.model}, ${b.manualNotes})`;
+    const b = defined(parse(generatorBody, req.body));
+    await assertSameHouse(sql, houseId, { floorId: b.floorId });
+    await sql`INSERT INTO heat_generators ${sql({ ...b, houseId })}`;
     reply.code(201);
     return loadHouse(sql, houseId, 'owner');
   });
@@ -217,6 +255,7 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
     const houseId = await houseOf(sql, 'generator', gid);
     await requireHouse(sql, user(req), houseId, 'owner');
     const b = defined(parse(generatorBody.partial(), req.body));
+    await assertSameHouse(sql, houseId, { floorId: b.floorId });
     if (Object.keys(b).length > 0) await sql`UPDATE heat_generators SET ${sql(b)} WHERE id = ${gid}`;
     return loadHouse(sql, houseId, 'owner');
   });
@@ -268,10 +307,10 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
   app.post('/houses/:id/rooms', async (req: IdParams, reply) => {
     const houseId = id(req.params.id);
     await requireHouse(sql, user(req), houseId, 'owner');
-    const { floorLabel, ...b } = parse(roomCreate, req.body);
+    const { floorLabel, ...b } = defined(parse(roomCreate, req.body));
     await assertSameHouse(sql, houseId, b);
-    const fid = await floorId(sql, houseId, floorLabel);
-    await sql`INSERT INTO rooms ${sql({ ...b, houseId, floorId: fid })}`;
+    const row = jsonColumns(sql, { ...b, houseId, floorId: b.floorId ?? (await floorId(sql, houseId, floorLabel ?? null)) }, ['polygon']);
+    await sql`INSERT INTO rooms ${sql(row)}`;
     reply.code(201);
     return loadHouse(sql, houseId, 'owner');
   });
@@ -290,7 +329,7 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
       if (cur && cur.circuitId !== b.circuitId) await assertNoActiveProcess(sql, houseId);
     }
     await assertSameHouse(sql, houseId, b);
-    const patch: Record<string, unknown> = { ...b };
+    const patch = jsonColumns(sql, b, ['polygon']);
     if (floorLabel !== undefined) patch.floorId = await floorId(sql, houseId, floorLabel);
     if (Object.keys(patch).length > 0) await sql`UPDATE rooms SET ${sql(patch)} WHERE id = ${rid}`;
     return loadHouse(sql, houseId, role);

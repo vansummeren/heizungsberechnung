@@ -30,8 +30,15 @@ test('records feedback and a change offline and sends them later', async ({ page
   await page.getByRole('button', { name: 'Erfassen' }).click();
   await expect(page.getByText('Freigegeben')).toBeVisible();
 
-  // The service worker has taken over the page and saved the app shell
-  await page.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 15_000 });
+  // The service worker is active, so the app shell is saved (it is cached during install).
+  // Not `controller`: when the login redirect replaces the page while the worker activates,
+  // clients.claim() misses it and this page stays uncontrolled, yet the reload below still
+  // goes through the active worker.
+  await page.waitForFunction(
+    async () => (await navigator.serviceWorker?.getRegistration())?.active?.state === 'activated',
+    null,
+    { timeout: 15_000 },
+  );
 
   // In the cellar: no connection, the page is opened again
   await context.setOffline(true);

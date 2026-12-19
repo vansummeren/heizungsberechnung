@@ -15,6 +15,7 @@ import { evaluateProcess } from './engine/recommend.js';
 import { evaluateWeatherGate } from './engine/weather.js';
 import type { ChangeParameter } from './index.js';
 import type { EngineChange, EngineInput } from './engine/types.js';
+import { supplyLengths } from './network.js';
 
 /** A change log row as stored; `stable` and `rolledBack` are derived. */
 export type ChangeRecord = Omit<ChangeLogEntry, 'stable' | 'rolledBack'>;
@@ -33,13 +34,19 @@ const byTime = <T>(key: (x: T) => string) => (a: T, b: T) => key(a).localeCompar
 
 function engineInput(r: ProcessRecords, now: Date): EngineInput {
   const { house, process } = r;
+  const lengths = supplyLengths(house);
   return {
     process: {
       settlingDays: process.settlingDays,
       thermostatsOpenedAt: process.thermostatsOpenedAt ? date(process.thermostatsOpenedAt) : null,
     },
     circuits: house.circuits.map((c) => ({ id: c.id, name: c.name, slope: c.slope, shift: c.shift, shiftStep: c.shiftStep })),
-    rooms: house.rooms.map((x) => ({ id: x.id, name: x.name, circuitId: x.circuitId })),
+    rooms: house.rooms.map((x) => ({
+      id: x.id,
+      name: x.name,
+      circuitId: x.circuitId,
+      supplyLengthM: lengths.get(x.id)?.lengthM ?? null,
+    })),
     emitters: house.rooms.flatMap((x) =>
       x.emitters.map((e) => ({
         id: e.id,

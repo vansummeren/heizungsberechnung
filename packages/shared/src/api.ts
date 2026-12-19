@@ -35,12 +35,74 @@ export interface HouseSummary {
   activeProcessId: string | null;
 }
 
-export interface Generator {
+/** A point on a floor plan, in pixels of the stored plan image (x to the right, y down). */
+export type PlanPoint = [number, number];
+
+/** Where something sits on a floor plan (FR-01b). */
+export interface Placement {
+  floorId: string | null;
+  posX: number | null;
+  posY: number | null;
+}
+
+export interface Generator extends Placement {
   id: string;
   type: GeneratorType;
   manufacturer: string | null;
   model: string | null;
   manualNotes: string | null;
+}
+
+/** Storey of a house; optionally with a plan image and its scale (FR-01b, D-37). */
+export interface Floor {
+  id: string;
+  label: string;
+  sortOrder: number;
+  /** Height of the floor level above the lowest one, in metres (3D view, pipe rises). */
+  elevationM: number | null;
+  /** Storey height in metres (3D view). */
+  heightM: number | null;
+  plan: FloorPlan | null;
+  /** Plan pixels per metre, from the reference line; null until calibrated. */
+  scalePxPerM: number | null;
+}
+
+export interface FloorPlan {
+  mimeType: string;
+  widthPx: number;
+  heightPx: number;
+  /** PDF page the image was rendered from (D-11), null for an image upload. */
+  pdfPage: number | null;
+  uploadedAt: string;
+}
+
+/** Heizkreisverteiler / Unterverteilung. */
+export interface Manifold extends Placement {
+  id: string;
+  name: string;
+  circuitId: string | null;
+}
+
+/**
+ * A pipe section of a circuit: from the heat generator or a manifold to a manifold or a
+ * room (FR-01b). Its horizontal length comes from the traced path on a calibrated plan,
+ * otherwise from the estimate typed in.
+ */
+export interface PipeRun {
+  id: string;
+  circuitId: string;
+  fromGeneratorId: string | null;
+  fromManifoldId: string | null;
+  toManifoldId: string | null;
+  toRoomId: string | null;
+  diameterMm: number | null;
+  /** Horizontal length estimated by hand; used when there is no path on a calibrated plan. */
+  estimatedLengthM: number | null;
+  /** Rise or drop between floors; null derives it from the floor elevations. */
+  verticalM: number | null;
+  /** Plan the path is drawn on. */
+  floorId: string | null;
+  path: PlanPoint[] | null;
 }
 
 export interface Circuit {
@@ -71,10 +133,12 @@ export interface Emitter {
   version: number;
 }
 
-export interface Room {
+export interface Room extends Placement {
   id: string;
   circuitId: string | null;
   floorLabel: string | null;
+  /** Outline traced on the floor plan, in plan pixels. */
+  polygon: PlanPoint[] | null;
   name: string;
   targetTempC: number;
   volumeM3: number | null;
@@ -104,6 +168,17 @@ export interface HouseDetail {
   circuits: Circuit[];
   rooms: Room[];
   processes: ProcessSummary[];
+  floors: Floor[];
+  manifolds: Manifold[];
+  pipeRuns: PipeRun[];
+}
+
+/** Latest room feedback the person may see, for the 3D view (FR-01d). */
+export interface RoomStatus {
+  roomId: string;
+  feedback: Feedback | null;
+  at: string | null;
+  undersizedSuspect: boolean;
 }
 
 export interface OutdoorReadingDto {
@@ -294,7 +369,20 @@ export interface HouseExport {
   version: 1;
   exportedAt: string;
   house: { name: string; insulationGrade: InsulationGrade | null };
-  generators: Omit<Generator, 'id'>[];
+  generators: Omit<Generator, 'id' | keyof Placement>[];
+  /** FR-01b; empty when the optional plan module is not used. */
+  floors: { label: string; elevationM: number | null; heightM: number | null; hasPlan: boolean; calibrated: boolean }[];
+  manifolds: { name: string; circuitName: string | null; floor: string | null }[];
+  pipeRuns: {
+    circuitName: string;
+    /** name is null for the heat generator */
+    from: { kind: 'generator' | 'manifold'; name: string | null };
+    to: { kind: 'manifold' | 'room'; name: string };
+    diameterMm: number | null;
+    horizontalM: number | null;
+    verticalM: number;
+    totalM: number | null;
+  }[];
   circuits: {
     id: string;
     name: string;
@@ -320,6 +408,8 @@ export interface HouseExport {
     undersizedSuspect: boolean;
     undersizedNote: string | null;
     lastFeedback: { feedback: Feedback; at: string } | null;
+    /** Pipe length from the heat generator (one way), when pipe runs are recorded. */
+    supplyLengthM: number | null;
     emitters: Omit<Emitter, 'id' | 'roomId' | 'version'>[];
   }[];
   processes: {

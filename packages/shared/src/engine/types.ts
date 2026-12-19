@@ -16,6 +16,8 @@ export interface EngineRoom {
   id: string;
   name: string;
   circuitId: string | null;
+  /** Pipe length from the heat generator (FR-01b), when recorded. */
+  supplyLengthM?: number | null;
 }
 
 export interface EngineEmitter {
