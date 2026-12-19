@@ -202,6 +202,19 @@ describe('process guardrails', () => {
     expect(res.json().error).toBe('other_process_active');
   });
 
+  it('accepts an empty chunked POST without Content-Type, as some proxies forward it', async () => {
+    const owner = await newUser('owner6b');
+    const house = await setupHouse(owner);
+    const p = await ok<{ id: string }>(await call(owner, 'POST', `/houses/${house.id}/processes`, { name: 'Proxy' }), 201);
+    const headers = { cookie: owner.cookie, 'transfer-encoding': 'chunked' };
+    const url = `/api/v1/processes/${p.id}/thermostats-opened`;
+    const state = await ok<ProcessState>(await app.inject({ method: 'POST', url, headers, payload: '' }));
+    expect(state.process.status).toBe('active');
+    const res = await app.inject({ method: 'POST', url, headers, payload: 'x' });
+    expect(res.statusCode).toBe(415);
+    expect(res.json().error).toBe('unsupported_media_type');
+  });
+
   it('refuses changes before the process is active', async () => {
     const owner = await newUser('owner7');
     const house = await setupHouse(owner);
