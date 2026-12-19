@@ -4,10 +4,10 @@ The summary shows everything important about your house on one page, e.g. for th
 
 ## Summary {#zusammenfassung}
 
-You find it on the house page under **summary and export**. It contains:
+You find it on the house page under **Summary and export**. It contains:
 
 - the heat generator,
-- each heating circuit with slope, shift and the **estimated supply temperature** at −10, −5, 0, 5 and 10 °C,
+- each heating circuit with slope, parallel shift and the **estimated supply temperature** at −10, −5, 0, 5 and 10 °C,
 - the rooms with target temperature, emitters, presets, pipe length and last feedback,
 - the pipes, if recorded,
 - the history of each balancing process with outdoor temperatures, changes and feedback.
@@ -28,4 +28,4 @@ If you recorded the [building envelope](/hilfe/huelle), the summary shows the es
 - **Download CSV**: rooms and emitters as a table, one row per emitter, with heating curve, pipe length and heat load. The file opens directly in Excel or Numbers.
 - **Download JSON**: everything recorded about the house in one file. Meant for further processing or as a backup.
 
-Someone with access to one process only gets that process's history.
+Someone with access to only one balancing process gets only that process's history.

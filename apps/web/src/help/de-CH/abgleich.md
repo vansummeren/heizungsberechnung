@@ -24,14 +24,14 @@ Erst wenn du bestätigst, dass alle Thermostate offen sind, beginnt der Abgleich
 
 ## Aussentemperatur und Witterung {#witterung}
 
-Die App fragt nach der aktuellen **Aussentemperatur**. Sie entscheidet, ob ein Schritt sinnvoll ist:
+Die App fragt nach der aktuellen **Aussentemperatur**. Davon hängt ab, ob ein Schritt sinnvoll ist:
 
 - **12 °C und wärmer**: gesperrt. Sonne und Wind verfälschen das Ergebnis zu stark.
 - **5 bis 11 °C**: Grenzbereich. Änderungen sind möglich, aber nur mit ausdrücklicher Bestätigung, und das wird protokolliert.
 - **4 °C und kälter**: freigegeben, gute Bedingungen zum Absenken der Parallelverschiebung.
 - **−5 °C und kälter**: sehr kalt, jetzt lässt sich auch die Steigung beurteilen.
 
-Die Temperatur sollte über einen Tag **konstant** sein: Die App möchte zwei Werte im Abstand von mindestens 24 Stunden, die höchstens 3 Grad auseinanderliegen. Ein Wert gilt 12 Stunden; danach fragt die App erneut.
+Die Temperatur sollte über einen Tag **stabil** sein: Die App braucht zwei Werte im Abstand von mindestens 24 Stunden, die höchstens 3 Grad auseinanderliegen. Ein Wert gilt 12 Stunden; danach fragt die App erneut.
 
 ![Aussentemperatur, freigegeben](shot:process-weather)
 
@@ -39,7 +39,7 @@ Die Temperatur sollte über einen Tag **konstant** sein: Die App möchte zwei We
 
 Nach jeder Änderung braucht das Haus Zeit, bis sich die Räume auf die neue Einstellung eingestellt haben, besonders mit Bodenheizung. Die App wartet deshalb **drei Tage**, bevor Rückmeldungen für diesen Heizkreis zählen. Auch nach dem Öffnen der Thermostate läuft diese Zeit.
 
-Rückmeldungen, die du während des Einschwingens gibst, werden gespeichert, aber erst danach gezählt. Die App zeigt an, bis wann eingeschwungen wird.
+Rückmeldungen, die du während des Einschwingens gibst, werden gespeichert, aber erst danach gezählt. Die App zeigt an, wann das Einschwingen endet.
 
 ## Rückmeldung geben {#rueckmeldung}
 
@@ -59,7 +59,7 @@ Pro Heizkreis zeigt die App die aktuelle Einstellung, eine geschätzte Vorlaufte
 
 So liest die App die Rückmeldungen eines Heizkreises:
 
-- **Kein Raum zu kalt**: Die Heizkurve ist noch zu hoch. Senk die Parallelverschiebung um einen Schritt ab. Bewusst übertreiben: Erst wenn es spürbar zu kühl wird, ist das untere Limit gefunden.
+- **Kein Raum zu kalt**: Die Heizkurve ist noch zu hoch. Senk die Parallelverschiebung um einen Schritt ab, und zwar bewusst zu weit: Erst wenn es spürbar zu kühl wird, ist das untere Limit gefunden.
 - **Nach einer Absenkung insgesamt zu kalt**: Das Limit ist gefunden. Die App empfiehlt den Wert vor der letzten Absenkung, wenn er stabil war, sonst die Mitte zwischen altem und neuem Wert. Den anderen Wert zeigt sie als Alternative.
 - **Schon vor dem ersten Absenken insgesamt zu kalt**: Heb die Parallelverschiebung um einen Schritt an.
 - **Bei sehr kaltem Wetter (−5 °C und kälter) zu warm**: Die Heizkurve ist zu steil, die Steigung sinkt um 0.2. **Zu kalt**: Sie ist zu flach, die Steigung steigt um 0.1. Danach kann eine kleine Korrektur der Parallelverschiebung nötig sein.
@@ -91,4 +91,4 @@ Mit **Als stabil markieren** hältst du fest, dass ein Zustand gut funktioniert 
 
 Abschliessen kannst du, wenn alle Räume bei voll offenen Ventilen **perfekt** sind und für jeden Heizkreis das untere Limit gefunden ist. Sind alle Räume schon perfekt, bevor du überhaupt abgesenkt hast, ist die Heizkurve vermutlich noch zu hoch: Senk weiter ab.
 
-Nach dem Abschluss **montierst du die Thermostatköpfe wieder** und stellst den gewünschten Sollwert ein. Sie regeln ab jetzt nur noch Fremdwärme ab, z. B. Sonne oder den Backofen. Eine Schwankung von 1 bis 2 Grad ist dabei normal.
+Nach dem Abschluss **montierst du die Thermostatköpfe wieder** und stellst den gewünschten Sollwert ein. Die Thermostate regeln ab jetzt nur noch Fremdwärme ab, z. B. von der Sonne oder vom Backofen. Schwankungen von 1 bis 2 Grad sind dabei normal.

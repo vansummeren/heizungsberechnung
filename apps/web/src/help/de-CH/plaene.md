@@ -12,7 +12,7 @@ Umrisse mit Massstab braucht auch die [Gebäudehülle](/hilfe/huelle): Daraus en
 
 Jedes Geschoss hat eine Bezeichnung (z. B. UG, EG, OG) und ein **Stockwerk** wie auf Schweizer Plänen: Erdgeschoss 0, darüber 1, 2 usw., darunter −1, −2 usw. Das Stockwerk bestimmt die Reihenfolge und die Höhe in der 3D-Ansicht.
 
-Die **Raumhöhe** und **Boden auf** sind freiwillig. Ohne «Boden auf» rechnet die App aus dem Stockwerk und den Raumhöhen (sonst 2.5 m) plus 0.3 m Decke. Daraus ergeben sich die senkrechten Leitungsstücke zwischen den Geschossen.
+**Raumhöhe** und **Boden auf** sind freiwillig. Ohne «Boden auf» rechnet die App die Höhe aus dem Stockwerk und den Raumhöhen (ohne Angabe 2.5 m), plus 0.3 m je Decke. Daraus ergeben sich die senkrechten Leitungsstücke zwischen den Geschossen.
 
 ![Geschosse mit Stockwerk, Boden auf und Raumhöhe](shot:plan-floors)
 
@@ -29,7 +29,7 @@ Ohne Massstab kennt die App keine Längen: Leitungen haben dann nur die geschät
 So setzt du den Massstab:
 
 1. Wähl das Werkzeug **Massstab**.
-2. Tipp auf Anfang und Ende einer Strecke, deren Länge du kennst, z. B. eine Türbreite oder eine bemasste Wand. Je länger die Strecke, desto genauer.
+2. Tipp auf Anfang und Ende einer Strecke, deren Länge du kennst, z. B. eine Türbreite oder eine bemasste Wand. Je länger die Strecke, desto genauer der Massstab.
 3. Gib die Länge in Metern ein und tippe auf **Massstab übernehmen**.
 
 Danach steht über dem Plan «Massstab: 1 m = … Bildpunkte». Den Massstab setzt du **pro Geschoss**. Fehlt er irgendwo, weist dich die Seite Gebäudehülle darauf hin und führt dich direkt zum richtigen Geschoss.
@@ -42,7 +42,7 @@ Mit den Werkzeugen über dem Plan setzt du:
 - **Verteiler**: wähl den Verteiler (vorher unten angelegt) und tipp auf seine Stelle.
 - **Raum markieren**: die Stelle, an der die Leitung den Raum erreicht, z. B. beim Heizkörper.
 - **Raum umranden**: tipp nacheinander auf die Ecken des Raums und schliess ab. Der Umriss ergibt Fläche und Wände für die Gebäudehülle und die Form in der 3D-Ansicht.
-- **Leitung zeichnen**: wähl die Leitung und tipp die Knicke an. Liegen Anfang oder Ziel auf diesem Plan, wird die Linie dort angehängt.
+- **Leitung zeichnen**: wähl die Leitung, tipp die Knickpunkte an und schliess ab. Liegen Anfang oder Ziel auf diesem Plan, verbindet die App die Linie selbst damit.
 
 Mit **Zoom** vergrösserst du den Plan, um genauer zu tippen.
 

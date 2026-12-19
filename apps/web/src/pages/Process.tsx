@@ -197,6 +197,10 @@ function CircuitCard({ ctx, circuit: c, rec, gate }: { ctx: Ctx; circuit: Circui
   const roomName = (id: string) => s.house.rooms.find((r) => r.id === id)?.name ?? '?';
   const shiftName = c.shiftLabel ?? t('terms.shift');
   const slopeName = c.slopeLabel ?? t('terms.slope');
+  // In a sentence: "die Parallelverschiebung", or the controller's own word in quotes
+  // («Niveau»), whose grammatical gender the app cannot know.
+  const shiftObject = c.shiftLabel ? t('terms.quoted', { name: c.shiftLabel }) : t('terms.shiftObject');
+  const slopeObject = c.slopeLabel ? t('terms.quoted', { name: c.slopeLabel }) : t('terms.slopeObject');
   const needsOverride = gate.level === 'warning';
   const canApply = ctx.canEdit && ctx.active && (!needsOverride || override);
   const outdoor = gate.latest?.tempC;
@@ -238,8 +242,8 @@ function CircuitCard({ ctx, circuit: c, rec, gate }: { ctx: Ctx; circuit: Circui
           </h3>
           <p className="font-medium">
             {t(`process.rec.${rec.kind}`, {
-              shift: shiftName,
-              slope: slopeName,
+              shift: shiftObject,
+              slope: slopeObject,
               date: rec.waitUntil ? formatDayTime(rec.waitUntil) : '',
               rooms: rec.missingRoomIds.map(roomName).join(', '),
             })}

@@ -1,6 +1,6 @@
 # Understanding the heating curve
 
-The heating curve sets how warm the heating water is at which outdoor temperature. It has two adjustments: the slope and the shift.
+The heating curve sets how warm the heating water is at which outdoor temperature. It has two adjustments: the slope and the parallel shift.
 
 ## Supply temperature and curve {#vorlauf}
 
@@ -19,16 +19,16 @@ The **slope** sets how much the supply temperature rises as it gets colder outsi
 
 The slope can only be judged on very cold days. If it gets too warm then, it is too steep; if it no longer gets warm enough, it is too flat.
 
-## Shift {#parallelverschiebung}
+## Parallel shift {#parallelverschiebung}
 
-The **shift** moves the whole curve up or down, by the same amount at every outdoor temperature. It is the main lever at temperatures around 4 °C: this is where you look for the lower limit, below which the rooms no longer get warm enough.
+The **parallel shift** moves the whole curve up or down, by the same amount at every outdoor temperature. It is the main lever at temperatures around 4 °C: this is where you look for the lower limit, below which the rooms no longer get warm enough.
 
 ## Names on the controller {#regler}
 
 Every manufacturer names the same thing differently:
 
 - **Slope** is also called gradient or steepness.
-- **Shift** is also called level, offset or parallel shift.
+- **Parallel shift** is also called level or offset.
 - **Heating curve** is also called heating characteristic.
 
 Enter on the circuit what your controller calls the values. The app then uses those names. It takes the values exactly as they are on the controller; it converts nothing.

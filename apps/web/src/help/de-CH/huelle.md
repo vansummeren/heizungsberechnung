@@ -41,7 +41,7 @@ Hast du einen Energieausweis oder den Energienachweis des Architekten, nimm die 
 
 ## Unvollständig und prüfen {#unvollstaendig}
 
-- **unvollständig**: Bei einer Fläche fehlt die Fläche oder der U-Wert, oder das Volumen des Raums ist unbekannt. Die Heizlast dieses Raums ist dann zu tief.
+- **unvollständig**: Bei einem Bauteil fehlt die Fläche in m² oder der U-Wert, oder das Volumen des Raums ist unbekannt. Die Heizlast dieses Raums ist dann zu tief.
 - **prüfen**: Eine Wand gehörte zu einer Kante, die es im Umriss nicht mehr gibt. Sie bleibt erhalten, bis du sie anpasst oder löschst.
 
 Steht bei einem Raum «Umriss vorhanden, aber für … fehlt der Massstab», ist der Umriss gezeichnet, der Plan dieses Geschosses aber nicht kalibriert. [Setz den Massstab](/hilfe/plaene#massstab), dann zählen Fläche, Volumen und Wände.

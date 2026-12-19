@@ -71,9 +71,12 @@ describe('language choice (D-45)', () => {
 });
 
 describe('English sentences', () => {
-  it('write names of values in lower case mid-sentence', () => {
+  it('name the value to change in a sentence, the controller\'s own word in quotes', () => {
     const en = i18n.getFixedT('en');
-    expect(en('process.rec.lower_shift', { shift: 'Parallel shift' })).toBe('All rooms are warm enough. Lower the parallel shift by one step.');
-    expect(en('envelope.layer', { thickness: 30, material: 'Brick', lambda: '0.44' })).toBe('30 cm brick (λ 0.44)');
+    expect(en('process.rec.lower_shift', { shift: en('terms.shiftObject') })).toBe('All rooms are warm enough. Lower the parallel shift by one step.');
+    const de = i18n.getFixedT('de-CH');
+    expect(de('process.rec.lower_shift', { shift: de('terms.shiftObject') })).toBe('Alle Räume sind warm genug. Senk die Parallelverschiebung um einen Schritt ab.');
+    expect(de('process.rec.lower_shift', { shift: de('terms.quoted', { name: 'Niveau' }) })).toBe('Alle Räume sind warm genug. Senk «Niveau» um einen Schritt ab.');
+    expect(en('process.lastFeedback', { feedback: 'Too cold', time: 'today' })).toBe('last too cold, today');
   });
 });

@@ -14,7 +14,7 @@ Der Text bei der Empfehlung sagt, was fehlt, z. B. «Rückmeldung fehlt für: Ba
 
 ## Zu warm für den Abgleich {#zu-warm}
 
-Ab 12 °C Aussentemperatur sperrt die App das Absenken: Sonne und Wind verfälschen das Ergebnis. Zwischen 5 und 11 °C geht es nur mit Bestätigung. Am besten wartest du auf ein paar Tage mit konstant 4 °C oder kälter. Der Abgleich läuft dann einfach weiter.
+Ab 12 °C Aussentemperatur sperrt die App das Absenken: Sonne und Wind verfälschen das Ergebnis. Zwischen 5 und 11 °C geht es nur mit Bestätigung. Am besten wartest du auf ein paar Tage mit gleichmässig 4 °C oder kälter. Der Abgleich läuft dann einfach weiter.
 
 ## Ein Raum bleibt kalt {#bleibt-kalt}
 

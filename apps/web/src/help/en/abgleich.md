@@ -5,7 +5,7 @@ Balancing takes days to weeks: you change one value at a time, wait until the ro
 ## The idea {#prinzip}
 
 1. **Open the thermostats**, so no thermostat head limits the heat output.
-2. **Lower the heating curve**: the shift goes down step by step until the rooms get noticeably too cool. Then the lower limit is found and you go back one step.
+2. **Lower the heating curve**: the parallel shift goes down step by step until the rooms get noticeably too cool. Then the lower limit is found and you go back one step.
 3. **Check the slope** (optional) on a very cold day around −10 °C.
 4. **Balance the valves**: rooms that get too much heat are throttled, so the others get enough.
 5. **Complete** and put the thermostat heads back on.
@@ -16,19 +16,19 @@ The key is never to change **two things at once**. Otherwise you cannot tell whi
 
 On the house page you start a new balancing process once at least one circuit with rooms exists. Only one process runs per house at a time.
 
-First turn **all thermostat heads fully open** (level 5) or take them off. A half-closed thermostat would skew every feedback: the room would then be cold not because the curve is too low but because the valve throttles.
+First turn **all thermostat heads fully open** (level 5) or take them off. A half-closed thermostat would skew all feedback: the room would then be cold not because the curve is too low but because the valve throttles.
 
 ![Preparation: open all thermostats](shot:process-checklist)
 
-The process starts once you confirm that all thermostats are open.
+Balancing starts once you confirm that all thermostats are open.
 
 ## Outdoor temperature and weather {#witterung}
 
-The app asks for the current **outdoor temperature**. It decides whether a step makes sense:
+The app asks for the current **outdoor temperature**. This decides whether a step makes sense:
 
 - **12 °C and warmer**: blocked. Sun and wind skew the result too much.
 - **5 to 11 °C**: borderline. Changes are possible, but only with explicit confirmation, which is logged.
-- **4 °C and colder**: released, good conditions for lowering the shift.
+- **4 °C and colder**: released, good conditions for lowering the parallel shift.
 - **−5 °C and colder**: very cold, now the slope can be judged as well.
 
 The temperature should be **steady** for a day: the app wants two readings at least 24 hours apart that differ by no more than 3 degrees. A reading counts for 12 hours; after that the app asks again.
@@ -39,13 +39,13 @@ The temperature should be **steady** for a day: the app wants two readings at le
 
 After every change the house needs time until the rooms have adjusted, with underfloor heating especially. The app therefore waits **three days** before feedback for that circuit counts. This period also runs after the thermostats are opened.
 
-Feedback given while settling is stored but only counted afterwards. The app shows until when it is settling.
+Feedback given while settling is stored but only counted afterwards. The app shows when settling ends.
 
 ## Give feedback {#rueckmeldung}
 
 Walk through the rooms and say for each how it feels: **too cold**, **perfect** or **too warm**, compared with its target temperature. If you have a thermometer you can add the measured value; it is not required.
 
-The box **thermostats fully open** should be ticked. Feedback with closed thermostats does not count.
+The **Thermostats fully open** box should be ticked. Feedback with closed thermostats does not count.
 
 ![Room feedback with too cold, perfect and too warm](shot:process-rooms)
 
@@ -59,13 +59,13 @@ For each circuit the app shows the current setting, an estimated supply temperat
 
 This is how the app reads the feedback of a circuit:
 
-- **No room too cold**: the heating curve is still too high. Lower the shift by one step. Overdo it on purpose: only when it gets noticeably too cool is the lower limit found.
+- **No room too cold**: the heating curve is still too high. Lower the parallel shift by one step, deliberately going too far: the lower limit is only found once it gets noticeably too cool.
 - **Too cold overall after a lowering**: the limit is found. The app recommends the value before the last lowering if that state was stable, otherwise the midpoint between old and new value. It offers the other value as an alternative.
-- **Too cold overall before any lowering**: raise the shift by one step.
-- **Too warm in very cold weather (−5 °C and colder)**: the curve is too steep, the slope goes down by 0.2. **Too cold**: it is too flat, the slope goes up by 0.1. A small correction of the shift may be needed afterwards.
+- **Too cold overall before any lowering**: raise the parallel shift by one step.
+- **Too warm in very cold weather (−5 °C and colder)**: the curve is too steep, the slope goes down by 0.2. **Too cold**: it is too flat, the slope goes up by 0.1. A small correction of the parallel shift may be needed afterwards.
 - **Mixed picture**, e.g. one room too cold, others perfect or too warm: now the valves are next (see below).
 
-Under **change a value by hand** you can enter a value yourself at any time, e.g. if you already changed something on the controller. That goes into the log as well.
+Under **Change value manually** you can enter a value yourself at any time, e.g. if you already changed something on the controller. That goes into the log as well.
 
 ## Throttle valves {#ventile}
 
@@ -89,6 +89,6 @@ Every change is in the **change log** with its old and new value, time, outdoor 
 
 ## Completing {#abschluss}
 
-You can complete once all rooms are **perfect** with fully open valves and the lower limit is found for every circuit. If all rooms are perfect before you lowered anything, the curve is probably still too high: keep lowering.
+You can complete once all rooms are **perfect** with fully open valves and the lower limit has been found for every circuit. If all rooms are perfect before you lowered anything, the curve is probably still too high: keep lowering.
 
-After completing, **put the thermostat heads back on** and set the temperature you want. From now on they only cut back extra heat, e.g. from the sun or the oven. A swing of 1 to 2 degrees is normal.
+After completing, **put the thermostat heads back on** and set the temperature you want. From now on the thermostats only cut back when extra heat comes in, e.g. from the sun or the oven. Fluctuations of 1 to 2 degrees are normal.

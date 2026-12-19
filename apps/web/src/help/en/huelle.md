@@ -11,25 +11,25 @@ The balancing does not need the building envelope.
 ## Temperatures and assumptions {#annahmen}
 
 - **Design outdoor temperature θe**: the lowest temperature the heating is designed for. It depends on the location: take the value of the nearest climate station in SIA leaflet 2028 or ask your heating installer. Without θe the app shows only the heat loss H in W/K, no heat load in watts.
-- **Air change rate**: how often the room air is replaced per hour. 0.5 is usual for a house without ventilation system. Each room can have its own value.
-- **Thermal bridge allowance**: flat on all surfaces to outside air and ground, 0.10 W/m²K for older buildings, 0.05 for carefully insulated houses.
-- **Temperatures behind surfaces** that do not border outside air: unheated room, cellar and ground 10 °C each, cold attic as θe. You can change them.
+- **Air change rate**: how often the room air is replaced per hour. 0.5 is usual for a house without a ventilation system. Each room can have its own value.
+- **Thermal bridge allowance**: added to all surfaces facing outside air or the ground, 0.10 W/m²K for older buildings, 0.05 for carefully insulated houses.
+- **Temperatures behind surfaces** that do not border outside air: unheated room, cellar and ground 10 °C each, cold attic the same as θe. You can change them.
 
 ## Record surfaces {#flaechen}
 
-The easiest way is the room's **outline** on the [plan page](/hilfe/plaene#einzeichnen). **Create walls from outline** adds a wall for every edge, plus floor and ceiling, all with the right area. New surfaces first border a heated room.
+The easiest way is the room's **outline** on the [plan page](/hilfe/plaene#einzeichnen). **Create walls from outline** adds a wall for every edge, plus floor and ceiling, all with the right area. New surfaces are first set to border a heated room.
 
 Then tap an edge in the outline or a line in the list. **One surface** opens for editing:
 
-- **Borders**: outside air, heated room, unheated room, cellar, cold attic or ground.
-- **Construction** from the catalogue, e.g. "solid brick 30 cm + 12 cm insulation", or a U-value of your own.
+- **Adjacent to**: outside air, heated room, unheated room, cellar, cold attic or ground.
+- **Construction** from the catalogue, e.g. "Solid brick 30 cm + 12 cm insulation", or a U-value of your own.
 - **Windows and doors** belong to a wall. The wall then counts with its net area.
 
 ![Room with its outline and surfaces](shot:envelope-room)
 
 ![Opened wall with adjacency, construction and window](shot:envelope-wall)
 
-Rooms without an outline are entered by hand: **add surface**, kind, area in m², adjacency and construction. The volume goes under the room data.
+Rooms without an outline are entered by hand: **Add surface**, type, area in m², adjacency and construction. The volume goes under the room data.
 
 > Surfaces towards a room at the same temperature lose no heat. They need neither area nor U-value.
 
@@ -41,14 +41,14 @@ If you have an energy certificate or the architect's energy calculation, take th
 
 ## Incomplete and check {#unvollstaendig}
 
-- **Incomplete**: a surface lacks its area or U-value, or the room's volume is unknown. The heat load of that room is then too low.
+- **Incomplete**: a building element lacks its area in m² or its U-value, or the room's volume is unknown. The heat load of that room is then too low.
 - **Check**: a wall belonged to an edge that no longer exists in the outline. It stays until you adjust or delete it.
 
-If a room says "outline there, but … has no scale", the outline is drawn but the plan of that floor is not calibrated. [Set the scale](/hilfe/plaene#massstab), then area, volume and walls count.
+If a room says "The outline is there, but … has no scale", the outline is drawn but the plan of that floor is not calibrated. [Set the scale](/hilfe/plaene#massstab), then area, volume and walls count.
 
 ## Result {#ergebnis}
 
-The card **result** shows the estimated heat load of the house with W/m², the heat loss H and the losses to adjacent zones such as the cellar or unheated rooms. Each room's heat load is in its line under **rooms**.
+The **Result** card shows the estimated heat load of the house with W/m², the heat loss H and the losses to adjacent zones such as the cellar or unheated rooms. Each room's heat load is in its line under **Rooms**.
 
 ![Result with heat load, heat loss and the comparison with consumption](shot:envelope-result)
 

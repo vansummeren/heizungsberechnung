@@ -37,7 +37,7 @@ Pro Heizkreis erfasst du:
 - **Bezeichnung**, z. B. «Bodenheizung» oder «Heizkörper».
 - **Vorlauftemperatur**: niedrig (Bodenheizung), mittel oder hoch (Heizkörper).
 - **Steigung** und **Parallelverschiebung**, wie sie jetzt am Regler stehen. Fehlt die Steigung, schlägt die App einen Startwert vor: für Bodenheizung 0.3 bis 0.8, für Heizkörper 1.0 bis 1.6, je nach Dämmstandard.
-- **Schrittweite Absenkung**: um wie viel die Parallelverschiebung pro Runde sinken soll (normal 3).
+- **Schrittweite beim Absenken**: um wie viel die Parallelverschiebung pro Runde sinken soll (normal 3).
 - Optional die **Bezeichnungen im Regler**, damit die App die Werte so nennt wie deine Heizung, und die **minimale Vorlauftemperatur**, falls dein Regler sie anzeigt.
 
 ![Zwei Heizkreise mit Steigung und Parallelverschiebung](shot:house-circuits)
@@ -54,7 +54,7 @@ Zu jedem Raum gehören eine oder mehrere **Heizflächen**:
 
 ![Räume mit ihren Heizflächen, gruppiert nach Heizkreis](shot:house-rooms)
 
-> Stehen alle Ventile auf dem Maximalwert, wurde nie ein hydraulischer Abgleich gemacht. Das ist der Normalfall und genau das, wobei die App hilft.
+> Stehen alle Ventile auf dem Maximalwert, wurde wohl nie ein hydraulischer Abgleich gemacht. Das ist der Normalfall, und genau dabei hilft die App.
 
 Während ein Abgleich läuft, sind Heizkurve, Voreinstellungen und die Zuordnung der Räume zu Heizkreisen gesperrt. Du änderst sie dann über den Abgleich, damit das Protokoll vollständig bleibt.
 
