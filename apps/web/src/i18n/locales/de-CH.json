@@ -312,7 +312,12 @@
     "label": "Darstellung",
     "system": "Wie System",
     "light": "Hell",
-    "dark": "Dunkel"
+    "dark": "Dunkel",
+    "christmas": "Weihnachten"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache"
   },
   "due": {
     "title": "Anstehend",

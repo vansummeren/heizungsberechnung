@@ -29,6 +29,7 @@ const TEXT = ['ink', 'ink-muted', 'cold', 'perfect', 'warm', 'gate', 'supply-low
 const palettes = {
   light: block(':root'),
   dark: block(":root[data-theme='dark']"),
+  christmas: block(":root[data-theme='christmas']"),
 };
 
 describe('colour palettes', () => {

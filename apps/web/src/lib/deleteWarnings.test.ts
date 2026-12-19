@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Circuit, HouseDetail, Manifold, PipeRun, Room } from '@hb/shared';
 import i18n from '../i18n';
 import { deleteCircuitText, deleteManifoldText, deleteRoomText } from './deleteWarnings';
@@ -22,6 +22,7 @@ const house = {
 } as unknown as HouseDetail;
 
 describe('delete warnings', () => {
+  beforeAll(() => i18n.changeLanguage('de-CH'));
   it('lists the runs from and to a manifold', () => {
     expect(deleteManifoldText(t, house, house.manifolds[0] as Manifold)).toBe(
       'Verteiler «Verteiler EG» löschen?\n\nDamit werden auch diese 2 Leitungen gelöscht:\n• Wärmeerzeuger → Verteiler EG\n• Verteiler EG → Wohnen',

@@ -71,3 +71,9 @@ Für den Abgleich selbst brauchst du keine Pläne, keine Leitungen und keine Geb
 - [Pläne und Leitungsnetz](/hilfe/plaene): Leitungslängen je Raum, damit du weisst, welche Räume du zuerst eindrosselst.
 - [Gebäudehülle und Heizlast](/hilfe/huelle): eine Schätzung der Heizlast pro Raum und fürs Haus, z. B. vor dem Ersatz der Heizung.
 - [Zusammenfassung und Export](/hilfe/export): alles auf einen Blick, zum Drucken oder als Datei.
+
+## Sprache und Darstellung {#einstellungen}
+
+Über das **Zahnrad** oben rechts wählst du die Sprache (Deutsch oder English) und die Darstellung: wie im System, hell, dunkel oder **Weihnachten** mit Tannengrün und leisem Schneefall. Beides gilt für das Gerät, auf dem du es einstellst; ein anderes Gerät behält seine eigene Wahl. Beim ersten Besuch richtet sich die Sprache nach deinem Browser.
+
+> Wenn dein Gerät auf «Bewegung reduzieren» steht, fällt kein Schnee. Die Farben bleiben.

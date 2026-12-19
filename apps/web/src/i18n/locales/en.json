@@ -229,13 +229,13 @@
       "open_thermostats": "First open all thermostat heads fully.",
       "wait": "Settling until {{date}}. Feedback counts only after that.",
       "need_feedback": "Feedback missing for: {{rooms}}.",
-      "lower_shift": "All rooms are warm enough. Lower the {{shift}} by one step.",
+      "lower_shift": "All rooms are warm enough. Lower the {{shift, lowercase}} by one step.",
       "lower_shift_detail": "Overshoot on purpose: only when it gets noticeably too cool is the lower limit found.",
       "limit_found": "Lower limit found: the rooms got too cool. Set a higher value again.",
-      "raise_shift": "The rooms are too cold overall. Raise the {{shift}} by one step.",
+      "raise_shift": "The rooms are too cold overall. Raise the {{shift, lowercase}} by one step.",
       "shift_done": "The lower limit is found. The slope can only be checked on a very cold day (around −10 °C) – optional.",
-      "slope_down": "In this cold it gets too warm: the heating curve is too steep. Reduce the {{slope}}.",
-      "slope_up": "In this cold it no longer gets warm enough: the heating curve is too flat. Increase the {{slope}}.",
+      "slope_down": "In this cold it gets too warm: the heating curve is too steep. Reduce the {{slope, lowercase}}.",
+      "slope_up": "In this cold it no longer gets warm enough: the heating curve is too flat. Increase the {{slope, lowercase}}.",
       "balance": "Mixed picture: now the valves of the individual rooms need balancing.",
       "balanced": "All rooms of this circuit are perfectly heated."
     },
@@ -265,7 +265,7 @@
     "rooms": "Room feedback",
     "roomsHint": "How does the room feel? With thermostats fully open.",
     "valvesOpen": "Thermostats fully open",
-    "lastFeedback": "last {{feedback}}, {{time}}",
+    "lastFeedback": "last {{feedback, lowercase}}, {{time}}",
     "measured": "measured",
     "log": "Change log",
     "logEmpty": "No changes yet.",
@@ -312,7 +312,12 @@
     "label": "Appearance",
     "system": "Match system",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "christmas": "Christmas"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language"
   },
   "due": {
     "title": "Up next",
@@ -694,7 +699,7 @@
       "mineralWool": "conductivity class 035 (product data)",
       "eps": "conductivity class 035 (product data)"
     },
-    "layer": "{{thickness}} cm {{material}} (λ {{lambda}})",
+    "layer": "{{thickness}} cm {{material, lowercase}} (λ {{lambda}})",
     "source": {
       "layers": "U = {{u}} W/m²K, calculated to EN ISO 6946 from: {{layers}}. λ values: {{sources}}.",
       "limit": "U = {{u}} W/m²K: limit for single components to MuKEn 2014. For new builds and renovations from about 2015.",

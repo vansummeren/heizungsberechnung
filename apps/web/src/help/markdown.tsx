@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { shotLanguage } from './chapters';
 
 /**
  * D-44: the small part of Markdown the manual uses, turned into React elements (no
  * HTML strings, so nothing in a chapter can inject markup). Blocks: `#`, `##`, `###`
  * headings with an optional `{#anchor}`, paragraphs, `-` and `1.` lists, `>` notes and
- * images `![caption](shot:name)` for screenshots in `public/help/`. Inline: `**bold**`,
+ * images `![caption](shot:name)` for screenshots in `public/help/<lang>/`. Inline: `**bold**`,
  * `*italic*` and links; links starting with `/` or `#` stay inside the app.
  */
 
@@ -108,13 +110,15 @@ export function inline(text: string, key = 'i'): ReactNode[] {
   return out;
 }
 
-/** A screenshot in the current theme: both are in the page, CSS shows one (index.css). */
+/** A screenshot in the current theme and language: both themes are in the page, CSS shows one (index.css). */
 export function Shot({ name, caption }: { name: string; caption: string }) {
+  const { i18n } = useTranslation();
+  const dir = `/help/${shotLanguage(i18n.language)}`;
   return (
     <figure className="my-4">
       <div className="overflow-hidden rounded-xl border border-hairline bg-surface">
-        <img src={`/help/${name}-light.webp`} alt={caption} loading="lazy" className="shot-light block h-auto w-full" />
-        <img src={`/help/${name}-dark.webp`} alt={caption} loading="lazy" className="shot-dark block h-auto w-full" />
+        <img src={`${dir}/${name}-light.webp`} alt={caption} loading="lazy" className="shot-light block h-auto w-full" />
+        <img src={`${dir}/${name}-dark.webp`} alt={caption} loading="lazy" className="shot-dark block h-auto w-full" />
       </div>
       <figcaption className="mt-1.5 text-xs text-ink-muted">{caption}</figcaption>
     </figure>

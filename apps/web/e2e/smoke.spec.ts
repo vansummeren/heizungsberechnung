@@ -144,7 +144,8 @@ test('set up a house and run a balancing round', async ({ page }, info) => {
   expect((await csv).suggestedFilename()).toMatch(/\.csv$/);
 
   // Theme switch: the in-app choice overrides the system setting
-  await page.getByRole('radio', { name: 'Dunkel' }).click();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('dialog', { name: 'Einstellungen' }).getByRole('radio', { name: 'Dunkel' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   expect(errors).toEqual([]);

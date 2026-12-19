@@ -52,13 +52,14 @@ describe('manual (D-44)', () => {
     }
   });
 
-  it('has a light and a dark screenshot for every picture', () => {
+  it('has a light and a dark screenshot for every picture, in every language', () => {
     const names = new Set(
       Object.values(allSources()).flatMap((md) => parse(md).flatMap((b) => (b.kind === 'shot' ? [b.name] : []))),
     );
     expect(names.size).toBeGreaterThan(10);
     for (const name of names)
-      for (const theme of ['light', 'dark']) expect(existsSync(`${PUBLIC}/${name}-${theme}.webp`), `${name}-${theme}`).toBe(true);
+      for (const lang of HELP_LANGUAGES)
+        for (const theme of ['light', 'dark']) expect(existsSync(`${PUBLIC}/${lang}/${name}-${theme}.webp`), `${lang}/${name}-${theme}`).toBe(true);
   });
 
   it('uses Swiss spelling and "du" in German', () => {

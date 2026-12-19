@@ -71,3 +71,9 @@ The balancing itself needs no plans, no pipes and no building envelope. These ar
 - [Plans and pipe network](/hilfe/plaene): pipe lengths per room, so you know which rooms to throttle first.
 - [Building envelope and heat load](/hilfe/huelle): an estimate of the heat load per room and for the house, e.g. before replacing the heating.
 - [Summary and export](/hilfe/export): everything at a glance, to print or as a file.
+
+## Language and appearance {#einstellungen}
+
+The **gear** at the top right sets the language (Deutsch or English) and the appearance: as the system, light, dark or **Christmas**, with fir green and gentle snowfall. Both apply to the device you set them on; another device keeps its own choice. On your first visit the language follows your browser.
+
+> If your device is set to reduce motion, no snow falls. The colours stay.

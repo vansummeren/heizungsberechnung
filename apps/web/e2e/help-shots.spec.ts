@@ -3,16 +3,46 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import postgres from 'postgres';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import deCH from '../src/i18n/locales/de-CH.json' with { type: 'json' };
+import en from '../src/i18n/locales/en.json' with { type: 'json' };
 
-// D-44: the screenshots of the manual (public/help/*.webp), taken from an invented
-// "Musterhaus" with a plan drawn here, never from real plans. Runs only on request:
-//   HELP_SHOTS=1 npm run help:shots   (in apps/web, after a root `npm run build`)
+// D-44, D-45: the screenshots of the manual (public/help/<lang>/*.webp), taken from an
+// invented house with a plan drawn here, never from real plans. Runs only on request:
+//   npm run help:shots   (in apps/web, after a root `npm run build`)
 // Both projects run, one after the other, so every picture exists in a light and a dark
-// version. Use a disposable database: other houses in it are archived on the way.
+// version, and each in German and English, with the invented house named in that
+// language. Use a disposable database: other houses in it are archived on the way.
 
 test.skip(!process.env.HELP_SHOTS, 'Only for npm run help:shots');
 
 const OUT = path.resolve(import.meta.dirname, '../public/help');
+const LOCALES = { 'de-CH': deCH, en } as const;
+type Lang = keyof typeof LOCALES;
+
+/** The UI text of a key in a language, as the app shows it (for finding elements). */
+function translator(lang: Lang) {
+  return (key: string, vars: Record<string, string | number> = {}): string => {
+    const value = key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], LOCALES[lang]);
+    if (typeof value !== 'string') throw new Error(`no text for ${key}`);
+    return value.replace(/\{\{(\w+)\}\}/g, (_, v: string) => String(vars[v]));
+  };
+}
+
+/** Names in the invented house, in the language of the pictures. */
+const NAMES = {
+  'de-CH': {
+    house: 'Musterhaus', ground: 'EG', upper: 'OG', manufacturer: 'Musterkessel', model: 'Typ 24',
+    notes: 'Heizkurve: Menü 2 › Heizkreise › Kennlinie', underfloor: 'Bodenheizung', radiators: 'Heizkörper',
+    living: 'Wohnen', kitchen: 'Küche', hall: 'Gang', utility: 'Technik', bedroom: 'Schlafen', child: 'Kind', bath: 'Bad OG',
+    loop: 'Kreis', manifold: 'Verteiler EG',
+  },
+  en: {
+    house: 'Sample house', ground: 'GF', upper: '1F', manufacturer: 'Sample boiler', model: 'Type 24',
+    notes: 'Heating curve: menu 2 › circuits › curve', underfloor: 'Underfloor', radiators: 'Radiators',
+    living: 'Living room', kitchen: 'Kitchen', hall: 'Hall', utility: 'Utility', bedroom: 'Bedroom', child: 'Kids room', bath: 'Bathroom 1F',
+    loop: 'Loop', manifold: 'Manifold GF',
+  },
+} as const;
 /** Pictures are stored at twice the phone width: sharp on a phone, small to download. */
 const MAX_WIDTH = 780;
 
@@ -33,7 +63,7 @@ interface House {
 }
 
 /** Saves a locator (or a clip of the page) as WebP, in the theme of the project. */
-async function shot(page: Page, name: string, target: Locator, theme: string) {
+async function shot(page: Page, lang: Lang, name: string, target: Locator, theme: string) {
   await target.scrollIntoViewIfNeeded();
   await page.waitForTimeout(250); // transitions
   const png = await target.screenshot({ animations: 'disabled' });
@@ -57,13 +87,13 @@ async function shot(page: Page, name: string, target: Locator, theme: string) {
   );
   await blank.close();
   expect(webp.length, `${name}: empty picture`).toBeGreaterThan(1000);
-  mkdirSync(OUT, { recursive: true });
-  writeFileSync(path.join(OUT, `${name}-${theme}.webp`), Buffer.from(webp, 'base64'));
+  mkdirSync(path.join(OUT, lang), { recursive: true });
+  writeFileSync(path.join(OUT, lang, `${name}-${theme}.webp`), Buffer.from(webp, 'base64'));
 }
 
 /** An invented ground floor plan, 10 × 7.2 m at 100 px/m, drawn in the browser. */
-async function drawPlan(page: Page): Promise<Buffer> {
-  const b64 = await page.evaluate(() => {
+async function drawPlan(page: Page, labels: readonly string[]): Promise<Buffer> {
+  const b64 = await page.evaluate((labels) => {
     const c = document.createElement('canvas');
     c.width = 1000;
     c.height = 720;
@@ -104,72 +134,73 @@ async function drawPlan(page: Page): Promise<Buffer> {
     g.fillStyle = '#555';
     g.font = '28px sans-serif';
     g.textAlign = 'center';
-    g.fillText('Wohnen', 320, 250);
-    g.fillText('Küche', 780, 250);
-    g.fillText('Gang', 320, 580);
-    g.fillText('Technik', 780, 580);
+    const at = [[320, 250], [780, 250], [320, 580], [780, 580]] as const;
+    labels.forEach((l, i) => g.fillText(l, at[i]![0], at[i]![1]));
     return c.toDataURL('image/png').split(',')[1]!;
-  });
+  }, labels);
   return Buffer.from(b64, 'base64');
 }
 
-test('screenshots for the manual', async ({ page }, info) => {
+for (const lang of Object.keys(LOCALES) as Lang[]) test(`screenshots for the manual (${lang})`, async ({ page }, info) => {
   test.setTimeout(180_000);
   const theme = info.project.name.endsWith('dark') ? 'dark' : 'light';
+  const T = translator(lang);
+  const N = NAMES[lang];
+  await page.addInitScript((l) => localStorage.setItem('hb.lang', l), lang);
   const card = (title: string) => page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).first();
 
   await page.goto('/');
-  await page.getByRole('link', { name: /anmelden/i }).or(page.getByRole('button', { name: /anmelden/i })).first().click();
-  await expect(page.getByRole('button', { name: 'Haus anlegen' })).toBeVisible();
+  await page.getByRole('link', { name: T('auth.login') }).first().click();
+  await expect(page.getByRole('button', { name: T('home.create') })).toBeVisible();
   // Crops below the sticky header must not be covered by it.
   const unstick = () => page.addStyleTag({ content: 'header.sticky { position: static !important; }' });
 
   // ------------------------------------------------------------ the invented house
-  let h = await api<House>(page, 'POST', '/houses', { name: `Musterhaus ${theme === 'dark' ? '2' : '1'}`, insulationGrade: 'partly_renovated' });
+  let h = await api<House>(page, 'POST', '/houses', { name: `${N.house} ${theme === 'dark' ? '2' : '1'}`, insulationGrade: 'partly_renovated' });
   const hid = h.id;
-  h = await api<House>(page, 'POST', `/houses/${hid}/floors`, { label: 'EG', level: 0, heightM: 2.5 });
-  h = await api<House>(page, 'POST', `/houses/${hid}/floors`, { label: 'OG', level: 1, heightM: 2.5 });
-  const eg = h.floors.find((f) => f.label === 'EG')!.id;
-  const og = h.floors.find((f) => f.label === 'OG')!.id;
-  const plan = await drawPlan(page);
+  h = await api<House>(page, 'POST', `/houses/${hid}/floors`, { label: N.ground, level: 0, heightM: 2.5 });
+  h = await api<House>(page, 'POST', `/houses/${hid}/floors`, { label: N.upper, level: 1, heightM: 2.5 });
+  const eg = h.floors.find((f) => f.label === N.ground)!.id;
+  const og = h.floors.find((f) => f.label === N.upper)!.id;
+  const plan = await drawPlan(page, [N.living, N.kitchen, N.hall, N.utility]);
   const up = await page.request.fetch(`/api/v1/floors/${eg}/plan`, { method: 'PUT', data: plan, headers: { 'content-type': 'image/png' } });
   expect(up.ok(), await up.text()).toBe(true);
   await api(page, 'PATCH', `/floors/${eg}`, { scalePxPerM: 100 });
   h = await api<House>(page, 'POST', `/houses/${hid}/generators`, {
     type: 'oil',
-    manufacturer: 'Musterkessel',
-    model: 'Typ 24',
-    manualNotes: 'Heizkurve: Menü 2 › Heizkreise › Kennlinie',
+    manufacturer: N.manufacturer,
+    model: N.model,
+    manualNotes: N.notes,
     floorId: eg,
     posX: 880,
     posY: 600,
   });
   const gen = h.generators[0]!.id;
-  h = await api<House>(page, 'POST', `/houses/${hid}/circuits`, { name: 'Bodenheizung', supplyLevel: 'low', slope: 0.6, shift: 0, generatorId: gen, sortOrder: 0 });
-  h = await api<House>(page, 'POST', `/houses/${hid}/circuits`, { name: 'Heizkörper', supplyLevel: 'high', slope: 1.4, shift: 0, generatorId: gen, sortOrder: 1 });
-  const floorCircuit = h.circuits.find((c) => c.name === 'Bodenheizung')!.id;
-  const radCircuit = h.circuits.find((c) => c.name === 'Heizkörper')!.id;
+  h = await api<House>(page, 'POST', `/houses/${hid}/circuits`, { name: N.underfloor, supplyLevel: 'low', slope: 0.6, shift: 0, generatorId: gen, sortOrder: 0 });
+  h = await api<House>(page, 'POST', `/houses/${hid}/circuits`, { name: N.radiators, supplyLevel: 'high', slope: 1.4, shift: 0, generatorId: gen, sortOrder: 1 });
+  const floorCircuit = h.circuits.find((c) => c.name === N.underfloor)!.id;
+  const radCircuit = h.circuits.find((c) => c.name === N.radiators)!.id;
   const rooms: [string, string, string, number, Record<string, unknown>][] = [
-    ['Wohnen', floorCircuit, eg, 21, { posX: 320, posY: 300, polygon: [[40, 40], [600, 40], [600, 440], [40, 440]] }],
-    ['Küche', floorCircuit, eg, 20, { posX: 780, posY: 300, polygon: [[600, 40], [960, 40], [960, 440], [600, 440]] }],
-    ['Schlafen', radCircuit, og, 18, { volumeM3: 35 }],
-    ['Kind', radCircuit, og, 20, { volumeM3: 30 }],
-    ['Bad OG', radCircuit, og, 22, { volumeM3: 15 }],
+    [N.living, floorCircuit, eg, 21, { posX: 320, posY: 300, polygon: [[40, 40], [600, 40], [600, 440], [40, 440]] }],
+    [N.kitchen, floorCircuit, eg, 20, { posX: 780, posY: 300, polygon: [[600, 40], [960, 40], [960, 440], [600, 440]] }],
+    [N.bedroom, radCircuit, og, 18, { volumeM3: 35 }],
+    [N.child, radCircuit, og, 20, { volumeM3: 30 }],
+    [N.bath, radCircuit, og, 22, { volumeM3: 15 }],
   ];
   for (const [name, circuitId, floorId, targetTempC, extra] of rooms) {
     h = await api<House>(page, 'POST', `/houses/${hid}/rooms`, { name, circuitId, floorId, targetTempC, sortOrder: 0, ...extra });
   }
   const room = (name: string) => h.rooms.find((r) => r.name === name)!.id;
-  await api(page, 'POST', `/rooms/${room('Wohnen')}/emitters`, { name: 'Kreis 1', type: 'underfloor_loop', flowLMin: 2.5 });
-  await api(page, 'POST', `/rooms/${room('Wohnen')}/emitters`, { name: 'Kreis 2', type: 'underfloor_loop', flowLMin: 2.5 });
-  await api(page, 'POST', `/rooms/${room('Küche')}/emitters`, { name: 'Kreis 3', type: 'underfloor_loop', flowLMin: 2 });
-  for (const r of ['Schlafen', 'Kind', 'Bad OG']) await api(page, 'POST', `/rooms/${room(r)}/emitters`, { type: 'radiator', setting: 6, scaleMax: 6 });
-  h = await api<House>(page, 'POST', `/houses/${hid}/manifolds`, { name: 'Verteiler EG', circuitId: floorCircuit, floorId: eg, posX: 560, posY: 480 });
+  await api(page, 'POST', `/rooms/${room(N.living)}/emitters`, { name: `${N.loop} 1`, type: 'underfloor_loop', flowLMin: 2.5 });
+  await api(page, 'POST', `/rooms/${room(N.living)}/emitters`, { name: `${N.loop} 2`, type: 'underfloor_loop', flowLMin: 2.5 });
+  await api(page, 'POST', `/rooms/${room(N.kitchen)}/emitters`, { name: `${N.loop} 3`, type: 'underfloor_loop', flowLMin: 2 });
+  for (const r of [N.bedroom, N.child, N.bath]) await api(page, 'POST', `/rooms/${room(r)}/emitters`, { type: 'radiator', setting: 6, scaleMax: 6 });
+  h = await api<House>(page, 'POST', `/houses/${hid}/manifolds`, { name: N.manifold, circuitId: floorCircuit, floorId: eg, posX: 560, posY: 480 });
   const manifold = h.manifolds[0]!.id;
   await api(page, 'POST', `/houses/${hid}/pipe-runs`, { circuitId: floorCircuit, fromGeneratorId: gen, toManifoldId: manifold, diameterMm: 28, floorId: eg, path: [[880, 600], [880, 480], [560, 480]] });
-  await api(page, 'POST', `/houses/${hid}/pipe-runs`, { circuitId: floorCircuit, fromManifoldId: manifold, toRoomId: room('Wohnen'), diameterMm: 16, floorId: eg, path: [[560, 480], [560, 300], [320, 300]] });
-  await api(page, 'POST', `/houses/${hid}/pipe-runs`, { circuitId: floorCircuit, fromManifoldId: manifold, toRoomId: room('Küche'), diameterMm: 16, floorId: eg, path: [[560, 480], [660, 480], [660, 300], [780, 300]] });
-  for (const [r, m] of [['Schlafen', 9], ['Kind', 12], ['Bad OG', 6]] as const) {
+  await api(page, 'POST', `/houses/${hid}/pipe-runs`, { circuitId: floorCircuit, fromManifoldId: manifold, toRoomId: room(N.living), diameterMm: 16, floorId: eg, path: [[560, 480], [560, 300], [320, 300]] });
+  await api(page, 'POST', `/houses/${hid}/pipe-runs`, { circuitId: floorCircuit, fromManifoldId: manifold, toRoomId: room(N.kitchen), diameterMm: 16, floorId: eg, path: [[560, 480], [660, 480], [660, 300], [780, 300]] });
+  for (const [r, m] of [[N.bedroom, 9], [N.child, 12], [N.bath, 6]] as const) {
     await api(page, 'POST', `/houses/${hid}/pipe-runs`, { circuitId: radCircuit, fromGeneratorId: gen, toRoomId: room(r), diameterMm: 15, estimatedLengthM: m });
   }
 
@@ -177,18 +208,18 @@ test('screenshots for the manual', async ({ page }, info) => {
   await api(page, 'PATCH', `/houses/${hid}/envelope`, { designOutdoorC: -8, energyCarrier: 'oil' });
   await api(page, 'PUT', `/houses/${hid}/consumption/2024`, { amount: 620 });
   await api(page, 'PUT', `/houses/${hid}/consumption/2025`, { amount: 660 });
-  for (const r of ['Wohnen', 'Küche']) h = await api<House>(page, 'POST', `/rooms/${room(r)}/surfaces/from-outline`);
+  for (const r of [N.living, N.kitchen]) h = await api<House>(page, 'POST', `/rooms/${room(r)}/surfaces/from-outline`);
   const surface = (r: string, kind: string, edge: number | null = null) =>
     h.surfaces.find((s) => s.roomId === room(r) && s.kind === kind && s.edgeIndex === edge)!.id;
   const outside = { adjacency: 'outside', construction: 'wall_brick_30_ins12' };
-  await api(page, 'PATCH', `/surfaces/${surface('Wohnen', 'wall', 0)}`, outside);
-  await api(page, 'PATCH', `/surfaces/${surface('Wohnen', 'wall', 3)}`, outside);
-  await api(page, 'PATCH', `/surfaces/${surface('Wohnen', 'wall', 2)}`, { adjacency: 'unheated_room', construction: 'wall_brick_30' });
-  await api(page, 'PATCH', `/surfaces/${surface('Wohnen', 'floor')}`, { adjacency: 'cellar', construction: 'floor_concrete_20' });
-  await api(page, 'PATCH', `/surfaces/${surface('Küche', 'wall', 0)}`, outside);
-  await api(page, 'PATCH', `/surfaces/${surface('Küche', 'wall', 1)}`, outside);
-  await api(page, 'PATCH', `/surfaces/${surface('Küche', 'floor')}`, { adjacency: 'cellar', construction: 'floor_concrete_20' });
-  for (const [wall, area] of [[surface('Wohnen', 'wall', 0), 3.2], [surface('Wohnen', 'wall', 3), 2], [surface('Küche', 'wall', 0), 1.6]] as const) {
+  await api(page, 'PATCH', `/surfaces/${surface(N.living, 'wall', 0)}`, outside);
+  await api(page, 'PATCH', `/surfaces/${surface(N.living, 'wall', 3)}`, outside);
+  await api(page, 'PATCH', `/surfaces/${surface(N.living, 'wall', 2)}`, { adjacency: 'unheated_room', construction: 'wall_brick_30' });
+  await api(page, 'PATCH', `/surfaces/${surface(N.living, 'floor')}`, { adjacency: 'cellar', construction: 'floor_concrete_20' });
+  await api(page, 'PATCH', `/surfaces/${surface(N.kitchen, 'wall', 0)}`, outside);
+  await api(page, 'PATCH', `/surfaces/${surface(N.kitchen, 'wall', 1)}`, outside);
+  await api(page, 'PATCH', `/surfaces/${surface(N.kitchen, 'floor')}`, { adjacency: 'cellar', construction: 'floor_concrete_20' });
+  for (const [wall, area] of [[surface(N.living, 'wall', 0), 3.2], [surface(N.living, 'wall', 3), 2], [surface(N.kitchen, 'wall', 0), 1.6]] as const) {
     await api(page, 'POST', `/rooms/${h.surfaces.find((s) => s.id === wall)!.roomId}/surfaces`, { kind: 'window', parentId: wall, areaM2: area, construction: 'window_double_lowe' });
   }
 
@@ -197,20 +228,20 @@ test('screenshots for the manual', async ({ page }, info) => {
   await unstick();
   const title = page.getByRole('heading', { level: 1 });
   await expect(title).toBeVisible();
-  await shot(page, 'house-areas', page.locator('main > div > div').first(), theme);
-  await shot(page, 'house-rooms', card('Räume'), theme);
-  await shot(page, 'house-circuits', card('Heizkreise (Stränge)'), theme);
-  await page.getByRole('button', { name: 'Bearbeiten' }).click();
-  await shot(page, 'house-generator', card('Wärmeerzeuger'), theme);
-  await shot(page, 'sharing', card('Personen mit Zugriff'), theme);
-  await page.getByRole('button', { name: 'Fertig' }).click();
+  await shot(page, lang, 'house-areas', page.locator('main > div > div').first(), theme);
+  await shot(page, lang, 'house-rooms', card(T('house.rooms')), theme);
+  await shot(page, lang, 'house-circuits', card(T('house.circuits')), theme);
+  await page.getByRole('button', { name: T('house.edit') }).click();
+  await shot(page, lang, 'house-generator', card(T('house.generator')), theme);
+  await shot(page, lang, 'sharing', card(T('sharing.title')), theme);
+  await page.getByRole('button', { name: T('house.editDone') }).click();
 
   // ------------------------------------------------------------ balancing process
-  await page.getByRole('button', { name: 'Neuen Abgleich starten' }).click();
-  await expect(page.getByText('Vorbereitung: Thermostate öffnen')).toBeVisible();
+  await page.getByRole('button', { name: T('house.newProcess') }).click();
+  await expect(page.getByText(T('process.checklistTitle'))).toBeVisible();
   const pid = page.url().split('/').at(-1)!;
   await unstick();
-  await shot(page, 'process-checklist', card('Vorbereitung: Thermostate öffnen'), theme);
+  await shot(page, lang, 'process-checklist', card(T('process.checklistTitle')), theme);
   await api(page, 'POST', `/processes/${pid}/thermostats-opened`);
   // Settling (D-06, D-17) would take three days: move the start back instead of waiting.
   const sql = postgres(process.env.E2E_DATABASE_URL!, { max: 1 });
@@ -219,7 +250,7 @@ test('screenshots for the manual', async ({ page }, info) => {
   const day = 24 * 3600 * 1000;
   await api(page, 'POST', `/processes/${pid}/readings`, { id: randomUUID(), tempC: 3, recordedAt: new Date(Date.now() - 2 * day).toISOString() });
   await api(page, 'POST', `/processes/${pid}/readings`, { id: randomUUID(), tempC: 2 });
-  const feedback: [string, string][] = [['Wohnen', 'perfect'], ['Küche', 'too_warm'], ['Schlafen', 'too_warm'], ['Kind', 'perfect'], ['Bad OG', 'perfect']];
+  const feedback: [string, string][] = [[N.living, 'perfect'], [N.kitchen, 'too_warm'], [N.bedroom, 'too_warm'], [N.child, 'perfect'], [N.bath, 'perfect']];
   for (const [r, f] of feedback) {
     await api(page, 'POST', `/processes/${pid}/observations`, { id: randomUUID(), roomId: room(r), feedback: f, valvesOpen: true });
   }
@@ -231,49 +262,49 @@ test('screenshots for the manual', async ({ page }, info) => {
   await db.end();
   await page.goto('/');
   await unstick();
-  await expect(card('Anstehend')).toBeVisible();
-  await shot(page, 'start-due', card('Anstehend'), theme);
+  await expect(card(T('due.title'))).toBeVisible();
+  await shot(page, lang, 'start-due', card(T('due.title')), theme);
 
   await page.goto(`/abgleich/${pid}`);
   await unstick();
-  await expect(page.getByText('Freigegeben')).toBeVisible();
-  await shot(page, 'process-weather', card('Aussentemperatur'), theme);
-  const radiators = card('Heizkörper');
-  await expect(radiators.getByText('Empfehlung')).toBeVisible();
-  await shot(page, 'process-circuit', radiators, theme);
-  await shot(page, 'process-rooms', card('Raumrückmeldung'), theme);
-  await radiators.getByRole('button', { name: 'Übernehmen' }).first().click();
-  await expect(card('Änderungsprotokoll').getByText('Zurücksetzen').first()).toBeVisible();
-  await shot(page, 'process-log', card('Änderungsprotokoll'), theme);
+  await expect(page.getByText(T('process.gate.released.title'))).toBeVisible();
+  await shot(page, lang, 'process-weather', card(T('process.weather')), theme);
+  const radiators = card(N.radiators);
+  await expect(radiators.getByText(T('process.recommendation'))).toBeVisible();
+  await shot(page, lang, 'process-circuit', radiators, theme);
+  await shot(page, lang, 'process-rooms', card(T('process.rooms')), theme);
+  await radiators.getByRole('button', { name: T('process.applyChange') }).first().click();
+  await expect(card(T('process.log')).getByText(T('process.rollback')).first()).toBeVisible();
+  await shot(page, lang, 'process-log', card(T('process.log')), theme);
 
   // ------------------------------------------------------------ plans
   await page.goto(`/haus/${hid}/plan`);
   await unstick();
-  const egCard = card('EG');
+  const egCard = card(N.ground);
   await expect(egCard.getByRole('img').or(egCard.locator('svg')).first()).toBeVisible();
   await page.waitForTimeout(500);
-  await shot(page, 'plan-editor', egCard, theme);
-  await shot(page, 'plan-lengths', card('Leitungslängen je Raum'), theme);
-  await shot(page, 'plan-floors', card('Geschosse'), theme);
+  await shot(page, lang, 'plan-editor', egCard, theme);
+  await shot(page, lang, 'plan-lengths', card(T('plan.lengths')), theme);
+  await shot(page, lang, 'plan-floors', card(T('plan.floors')), theme);
 
   // ------------------------------------------------------------ envelope
   await page.goto(`/haus/${hid}/huelle`);
   await unstick();
-  await shot(page, 'envelope-result', card('Ergebnis'), theme);
-  const wohnen = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Wohnen' }) });
+  await shot(page, lang, 'envelope-result', card(T('envelope.result')), theme);
+  const wohnen = page.locator('details').filter({ has: page.locator('summary', { hasText: N.living }) });
   await wohnen.locator('summary').click();
-  await shot(page, 'envelope-room', wohnen, theme);
-  await page.getByRole('button', { name: 'Bearbeiten' }).click();
-  await wohnen.getByRole('button', { name: 'Kante 1 (5.60 m)' }).click();
-  const wall = wohnen.locator('li').filter({ has: page.getByRole('form', { name: 'Wand, Kante 1', exact: true }) }).first();
+  await shot(page, lang, 'envelope-room', wohnen, theme);
+  await page.getByRole('button', { name: T('house.edit') }).click();
+  await wohnen.getByRole('button', { name: T('envelope.edgeLength', { n: 1, length: '5.60 m' }) }).click();
+  const wall = wohnen.locator('li').filter({ has: page.getByRole('form', { name: `${T('envelope.surfaceKind.wall')}, ${T('envelope.edge', { n: 1 })}`, exact: true }) }).first();
   await expect(wall).toBeVisible();
-  await shot(page, 'envelope-wall', wall, theme);
-  await page.getByRole('button', { name: 'Fertig' }).click();
-  await shot(page, 'envelope-consumption', card('Verbrauch'), theme);
+  await shot(page, lang, 'envelope-wall', wall, theme);
+  await page.getByRole('button', { name: T('house.editDone') }).click();
+  await shot(page, lang, 'envelope-consumption', card(T('envelope.consumption')), theme);
 
   // ------------------------------------------------------------ summary
   await page.goto(`/haus/${hid}/zusammenfassung`);
   await unstick();
-  await shot(page, 'summary-curves', card('Heizkreise (Stränge)'), theme);
-  await shot(page, 'summary-heatload', card('Gebäudehülle und Heizlast'), theme);
+  await shot(page, lang, 'summary-curves', card(T('house.circuits')), theme);
+  await shot(page, lang, 'summary-heatload', card(T('envelope.title')), theme);
 });

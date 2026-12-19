@@ -33,5 +33,8 @@ export function chapterSource(id: ChapterId, lang: string): string {
   return files[`./${language(lang)}/${id}.md`] ?? files[`./de-CH/${id}.md`] ?? '';
 }
 
+/** Folder of the screenshots for a language: the same rule as the chapters. */
+export const shotLanguage = (lang: string) => language(lang);
+
 /** Every chapter file, for the tests: path → Markdown. */
 export const allSources = (): Record<string, string> => files;
