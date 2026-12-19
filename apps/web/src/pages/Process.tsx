@@ -630,7 +630,7 @@ function RefusedCard({ ctx, refused }: { ctx: Ctx; refused: QueuedEntry[] }) {
                   {t('offline.sendAnyway')}
                 </Button>
               )}
-              <Button variant="danger" className="min-h-8 px-2" onClick={() => offline.remove(q.entry.body.id)}>
+              <Button variant="danger" className="min-h-8 px-2" onClick={() => window.confirm(t('offline.discardConfirm')) && offline.remove(q.entry.body.id)}>
                 {t('offline.discard')}
               </Button>
             </div>

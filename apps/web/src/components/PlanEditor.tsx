@@ -14,6 +14,7 @@ import {
   type SupplyLevel,
 } from '@hb/shared';
 import { api } from '../lib/api';
+import { runLabel } from '../lib/deleteWarnings';
 import { formatMeters, formatNumber } from '../lib/format';
 import type { Mutation } from '../lib/useHouseMutation';
 import { Button, Field, Input, Notice, Select, cx } from './ui';
@@ -30,18 +31,6 @@ const ROOM = '#1d4ed8';
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 
-/** Label of a pipe run: "Wärmeerzeuger → Verteiler EG". */
-export function runLabel(house: HouseDetail, run: PipeRun, generatorName: string): string {
-  const name = (ref: ReturnType<typeof runFrom>) =>
-    !ref
-      ? '?'
-      : ref.kind === 'generator'
-        ? generatorName
-        : ref.kind === 'manifold'
-          ? (house.manifolds.find((m) => m.id === ref.id)?.name ?? '?')
-          : (house.rooms.find((r) => r.id === ref.id)?.name ?? '?');
-  return `${name(runFrom(run))} → ${name(runTo(run))}`;
-}
 
 interface Props {
   house: HouseDetail;
@@ -158,8 +147,15 @@ export function PlanEditor({ house, floor, canEdit, m }: Props) {
     if (tool === 'generator' && generator) void m.run(() => api.updateGenerator(generator.id, none));
     if (tool === 'manifold' && selected) void m.run(() => api.updateManifold(selected, none));
     if (tool === 'marker' && selected) void m.run(() => api.updateRoom(selected, { posX: null, posY: null }));
-    if (tool === 'outline' && selected) void m.run(() => api.updateRoom(selected, { polygon: null }));
-    if (tool === 'pipe' && run) void m.run(() => api.updatePipeRun(run.id, { path: null }));
+    // An outline or a traced path takes a while to draw again, so those ask first.
+    if (tool === 'outline' && selected) {
+      const name = house.rooms.find((x) => x.id === selected)?.name ?? '';
+      if (window.confirm(t('plan.clearOutlineConfirm', { name }))) void m.run(() => api.updateRoom(selected, { polygon: null }));
+    }
+    if (tool === 'pipe' && run) {
+      const name = runLabel(house, run, t('plan.generatorNode'));
+      if (window.confirm(t('plan.clearPathConfirm', { name }))) void m.run(() => api.updatePipeRun(run.id, { path: null }));
+    }
   };
 
   // ------------------------------------------------------------ drawing helpers
