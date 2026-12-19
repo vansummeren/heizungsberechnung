@@ -12,20 +12,22 @@ function field(value: string | number | boolean | null | undefined, text = false
 
 /**
  * D-36: rooms and their heat emitters as CSV, one row per emitter (a room without one
- * gets one row), with the circuit's curve alongside. Semicolon-separated with a BOM,
+ * gets one row), with the circuit's curve and the room's heat load estimate (D-42) alongside. Semicolon-separated with a BOM,
  * which spreadsheet programs in Switzerland open directly; numbers with a point.
  */
 export function roomsCsv(x: HouseExport, t: TFunction): string {
   const circuit = new Map(x.circuits.map((c) => [c.id, c]));
   const header = (
     [
-    'floor', 'room', 'circuit', 'targetTemp', 'volume', 'emitter', 'emitterType', 'valve', 'setting', 'scaleMax', 'flow',
+    'floor', 'room', 'circuit', 'targetTemp', 'volume', 'floorArea', 'heatLossH', 'heatLoad', 'envelopeIncomplete', 'emitter', 'emitterType', 'valve', 'setting', 'scaleMax', 'flow',
     'undersized', 'lastFeedback', 'lastFeedbackAt', 'slope', 'shift', 'supplyAtDesign', 'pipeLength',
     ] as const
   ).map((k) => field(t(`export.csv.${k}`)));
 
   const rows = x.rooms.flatMap((r) => {
     const c = r.circuitId ? circuit.get(r.circuitId) : undefined;
+    const env = r.envelope;
+    const round = (v: number | null | undefined, digits: number) => (v == null ? null : Number(v.toFixed(digits)));
     const design = c?.supplyTempC.find((p) => p.outdoorC === -10)?.supplyC ?? null;
     const common = (e: HouseExport['rooms'][number]['emitters'][number] | null) => [
       field(r.floor, true),
@@ -33,6 +35,10 @@ export function roomsCsv(x: HouseExport, t: TFunction): string {
       field(r.circuitName, true),
       field(r.targetTempC),
       field(r.volumeM3),
+      field(round(env?.floorAreaM2, 2)),
+      field(round(env?.hWK, 1)),
+      field(round(env?.loadW, 0)),
+      field(env ? (env.incomplete ? t('common.yes') : t('common.no')) : null),
       field(e?.name ?? (e ? t(`enums.emitter.${e.type}`) : null), true),
       field(e ? t(`enums.emitter.${e.type}`) : null),
       field(e ? t(`enums.valve.${e.valveType}`) : null),

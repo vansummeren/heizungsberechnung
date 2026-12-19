@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   circuitLengthRows,
@@ -211,8 +211,10 @@ function NewFloor({ house, m }: { house: HouseDetail; m: Mutation }) {
 function PlanCard({ house, setHouse, canEdit }: CardProps) {
   const { t } = useTranslation();
   const m = useHouseMutation(setHouse);
-  // Opens on the ground floor where there is one (D-37)
-  const [floorId, setFloorId] = useState((house.floors.find((f) => f.level === 0) ?? house.floors[0]!).id);
+  // Opens on the floor named in the link (envelope page: scale missing), else on the ground floor (D-37)
+  const [params] = useSearchParams();
+  const asked = house.floors.find((f) => f.id === params.get('geschoss'));
+  const [floorId, setFloorId] = useState((asked ?? house.floors.find((f) => f.level === 0) ?? house.floors[0]!).id);
   const floor = house.floors.find((f) => f.id === floorId) ?? house.floors[0]!;
   const [replacing, setReplacing] = useState(false);
 

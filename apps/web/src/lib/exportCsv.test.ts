@@ -32,7 +32,7 @@ const x: HouseExport = {
         { name: null, type: 'radiator', valveType: 'standard', setting: 4.5, scaleMax: 6, flowLMin: null },
         { name: 'Handtuch', type: 'radiator', valveType: 'afc', setting: 3, scaleMax: 6, flowLMin: null },
       ],
-      envelope: null,
+      envelope: { floorAreaM2: 12, airChangeRate: 0.5, hWK: 25.66, zoneW: 0, loadW: 718.4, incomplete: false, surfaces: [] },
     },
     { id: 'r2', name: 'Keller', floor: null, circuitId: null, circuitName: null, targetTempC: 18, volumeM3: 40,
       undersizedSuspect: false, undersizedNote: null, lastFeedback: null,
@@ -51,11 +51,16 @@ describe('CSV export (D-36)', () => {
   it('writes one row per emitter, a room without one gets a row, and defuses formulas', () => {
     expect(lines).toHaveLength(5); // header, 2 emitters, 1 empty room, trailing newline
     expect(lines[1]).toBe(
-      'OG;"\'=Bad; OG";Heizkörper;24;;Heizkörper;Heizkörper;Voreinstellbar;4.5;6;;Ja;Zu kalt;' +
-        lines[1]!.split(';')[14] + ';1.2;-3;56.4;14.25',
+      'OG;"\'=Bad; OG";Heizkörper;24;;12;25.7;718;Nein;Heizkörper;Heizkörper;Voreinstellbar;4.5;6;;Ja;Zu kalt;' +
+        lines[1]!.split(';')[18] + ';1.2;-3;56.4;14.25',
     );
     expect(lines[2]).toContain(';Handtuch;Heizkörper;AFC (automatische Durchflussregelung);3;6;');
-    expect(lines[3]).toBe(';Keller;;18;40;;;;;;;Nein;;;;;;');
+    expect(lines[3]).toBe(';Keller;;18;40;;;;;;;;;;;Nein;;;;;;');
+  });
+
+  it('adds the heat load estimate per room (D-42), empty without envelope', () => {
+    expect(lines[0]).toContain(';Volumen (m³);Fläche (m²);Wärmeverlust H (W/K);Heizlast (W, geschätzt);Hülle unvollständig;');
+    expect(lines[2]).toContain(';12;25.7;718;Nein;Handtuch;');
   });
 
   it('names the file after the house and the date', () => {

@@ -412,6 +412,10 @@
       "circuit": "Heizkreis",
       "targetTemp": "Zieltemperatur (°C)",
       "volume": "Volumen (m³)",
+      "floorArea": "Fläche (m²)",
+      "heatLossH": "Wärmeverlust H (W/K)",
+      "heatLoad": "Heizlast (W, geschätzt)",
+      "envelopeIncomplete": "Hülle unvollständig",
       "emitter": "Heizfläche",
       "emitterType": "Art",
       "valve": "Ventil",
@@ -425,7 +429,9 @@
       "shift": "Parallelverschiebung",
       "supplyAtDesign": "Vorlauf bei -10 °C (geschätzt)",
       "pipeLength": "Leitungslänge ab Wärmeerzeuger (m)"
-    }
+    },
+    "heatLoadBasis": "Grundlage: θe {{design}}, Luftwechsel {{airChange}} 1/h, Wärmebrückenzuschlag {{bridge}} W/m²K. Abschätzung ohne Sonne und innere Wärmequellen, keine Heizlastberechnung nach SIA 384/2 oder EN 12831.",
+    "incompleteRooms": "Unvollständig erfasst, Heizlast dort zu tief: {{rooms}}"
   },
   "plan": {
     "title": "Pläne und Leitungsnetz",
@@ -598,7 +604,11 @@
     "roomIncomplete": "unvollständig",
     "roomReview": "prüfen",
     "noSurfaces": "Noch keine Flächen.",
-    "noOutline": "Kein Umriss mit Massstab. Zeichne den Raum auf der Planseite ein, dann entstehen die Wände aus dem Umriss; sonst trag Flächen von Hand ein.",
+    "noOutline": "Noch kein Umriss. Zeichne den Raum auf der Planseite ein, dann entstehen die Wände aus dem Umriss; sonst trag Flächen von Hand ein.",
+    "outlineNoScale": "Umriss vorhanden, aber für {{floor}} fehlt der Massstab: Ohne ihn gibt es aus dem Umriss weder Fläche noch Volumen noch Wandlängen.",
+    "setScale": "Massstab für {{floor}} setzen",
+    "scaleMissing_one": "Für {{floors}} fehlt der Massstab. Die Umrisse dort zählen erst, wenn du auf der Planseite eine bekannte Strecke einmisst.",
+    "scaleMissing_other": "Für {{floors}} fehlt der Massstab. Die Umrisse dort zählen erst, wenn du auf der Planseite je eine bekannte Strecke einmisst.",
     "fromOutline": "Wände aus Umriss erzeugen",
     "fromOutlineHint": "Legt für jede Umrisskante ohne Wand eine Wand an, dazu Boden und Decke. Neue Flächen grenzen zuerst an einen beheizten Raum: Setz bei Aussenwänden die Angrenzung und die Konstruktion.",
     "outlineAlt": "Umriss von {{name}} mit nummerierten Kanten",

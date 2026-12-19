@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -20,6 +20,7 @@ import {
   type Adjacency,
   type Construction,
   type EnergyCarrier,
+  type Floor,
   type HouseDetail,
   type HouseEstimate,
   type Room,
@@ -34,7 +35,7 @@ import { formatFixed, formatNumber, formatTemp, formatWatts } from '../lib/forma
 import { useHouseMutation, type Mutation } from '../lib/useHouseMutation';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Figure, Input, Notice, Select } from '../components/ui';
-import { PageTitle } from '../components/graphics';
+import { Icon, PageTitle } from '../components/graphics';
 import { EditToggle } from '../components/EditToggle';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
@@ -54,6 +55,7 @@ export function Envelope() {
   const isOwner = h.role === 'owner';
   const canEdit = isOwner && editing;
   const est = houseEstimate(h);
+  const unscaled = floorsWithoutScale(h);
 
   return (
     <div className="space-y-5">
@@ -76,12 +78,49 @@ export function Envelope() {
             <Notice>{t('envelope.editHint')}</Notice>
           </div>
         )}
+        {unscaled.length > 0 && (
+          <div className="mt-3">
+            <Notice tone="warm">
+              <p>{t('envelope.scaleMissing', { count: unscaled.length, floors: unscaled.map((f) => f.label).join(', ') })}</p>
+              <p className="mt-1 flex flex-wrap gap-x-4">
+                {unscaled.map((f) => (
+                  <Link key={f.id} to={planLink(h, f)} className="font-medium underline">
+                    {t('envelope.setScale', { floor: f.label })}
+                  </Link>
+                ))}
+              </p>
+            </Notice>
+          </div>
+        )}
       </div>
       <ResultCard house={h} est={est} />
       <SettingsCard house={h} setHouse={house.set} canEdit={canEdit} />
       <RoomsCard house={h} setHouse={house.set} canEdit={canEdit} />
       <ConsumptionCard house={h} setHouse={house.set} canEdit={canEdit} />
     </div>
+  );
+}
+
+const hasPolygon = (r: Room) => r.polygon != null && r.polygon.length >= 3;
+
+/** Floors whose rooms have an outline that cannot count yet: the plan has no scale. */
+function floorsWithoutScale(house: HouseDetail): Floor[] {
+  return house.floors.filter((f) => f.scalePxPerM == null && house.rooms.some((r) => r.floorId === f.id && hasPolygon(r)));
+}
+
+const planLink = (house: HouseDetail, floor?: Floor) => `/haus/${house.id}/plan${floor ? `?geschoss=${floor.id}` : ''}`;
+
+/** Why a room has no usable outline, with the way to fix it on the plan page. */
+function OutlineHint({ house, room, floor }: { house: HouseDetail; room: Room; floor: Floor | undefined }) {
+  const { t } = useTranslation();
+  const noScale = floor != null && floor.scalePxPerM == null && hasPolygon(room);
+  return (
+    <p className="text-sm text-ink-muted">
+      {noScale ? t('envelope.outlineNoScale', { floor: floor.label }) : t('envelope.noOutline')}{' '}
+      <Link to={planLink(house, floor)} className="font-medium text-ink underline">
+        {noScale ? t('envelope.setScale', { floor: floor.label }) : t('plan.link')}
+      </Link>
+    </p>
   );
 }
 
@@ -243,12 +282,26 @@ function RoomSection({ house, room, setHouse, canEdit }: CardProps & { room: Roo
   const { t } = useTranslation();
   const m = useHouseMutation(setHouse);
   const [edge, setEdge] = useState<number | null>(null);
+  // Edit mode: one surface form at a time (a surface id, 'new', or none), so the page stays short on a phone.
+  const [open, setOpen] = useState<string | null>(null);
   const est = roomEstimate(house, room);
   const outline = roomOutline(room, house.floors);
   const own = house.surfaces.filter((s) => s.roomId === room.id);
   const tops = own.filter((s) => s.parentId == null);
   const review = est.surfaces.some((s) => s.issues.includes('review'));
   const floor = house.floors.find((f) => f.id === room.floorId);
+  // Tapping an edge opens its wall, or the form for a new wall on it.
+  const selectEdge = (i: number | null) => {
+    setEdge(i);
+    if (!canEdit) return;
+    const wall = i == null ? undefined : tops.find((s) => s.kind === 'wall' && s.edgeIndex === i);
+    setOpen(i == null ? null : (wall?.id ?? 'new'));
+  };
+  const toggle = (s: RoomSurface) => {
+    const opening = open !== s.id;
+    setOpen(opening ? s.id : null);
+    setEdge(opening ? s.edgeIndex : null);
+  };
 
   return (
     <li className="py-2">
@@ -281,11 +334,11 @@ function RoomSection({ house, room, setHouse, canEdit }: CardProps & { room: Roo
           {est.volumeM3 == null && <p className="text-sm text-ink-muted">{t('envelope.noVolume')}</p>}
           {canEdit && <RoomData key={`${room.volumeM3}:${room.airChangeRate}`} house={house} room={room} m={m} />}
           {outline ? (
-            <OutlinePicker room={room} house={house} surfaces={own} selected={edge} onSelect={setEdge} />
+            <OutlinePicker room={room} house={house} surfaces={own} selected={edge} onSelect={selectEdge} />
           ) : (
-            <p className="text-sm text-ink-muted">{t('envelope.noOutline')}</p>
+            <OutlineHint house={house} room={room} floor={floor} />
           )}
-          {canEdit && room.polygon && room.polygon.length >= 3 && (
+          {canEdit && hasPolygon(room) && (
             <div className="space-y-1">
               <Button disabled={m.busy} onClick={() => void m.run(() => api.surfacesFromOutline(room.id))}>
                 {t('envelope.fromOutline')}
@@ -298,11 +351,29 @@ function RoomSection({ house, room, setHouse, canEdit }: CardProps & { room: Roo
           ) : (
             <ul className="space-y-2">
               {tops.map((s) => (
-                <SurfaceItem key={s.id} house={house} room={room} surface={s} est={est} selected={s.edgeIndex != null && s.edgeIndex === edge} canEdit={canEdit} m={m} />
+                <SurfaceItem
+                  key={s.id}
+                  house={house}
+                  room={room}
+                  surface={s}
+                  est={est}
+                  selected={open === s.id || (s.edgeIndex != null && s.edgeIndex === edge)}
+                  open={canEdit && open === s.id}
+                  onToggle={() => toggle(s)}
+                  canEdit={canEdit}
+                  m={m}
+                />
               ))}
             </ul>
           )}
-          {canEdit && <NewSurface key={`${tops.length}:${edge}`} house={house} room={room} edge={edge} m={m} />}
+          {canEdit &&
+            (open === 'new' ? (
+              <NewSurface key={`${tops.length}:${edge}`} house={house} room={room} edge={edge} m={m} onClose={(added) => (added ? toggle(added) : selectEdge(null))} />
+            ) : (
+              <Button aria-expanded={false} onClick={() => setOpen('new')}>
+                {t('envelope.addSurface')}
+              </Button>
+            ))}
           <Errors m={m} />
         </div>
       </details>
@@ -473,6 +544,8 @@ function SurfaceItem({
   surface,
   est,
   selected,
+  open,
+  onToggle,
   canEdit,
   m,
 }: {
@@ -481,26 +554,51 @@ function SurfaceItem({
   surface: RoomSurface;
   est: RoomEstimate;
   selected: boolean;
+  open: boolean;
+  onToggle: () => void;
   canEdit: boolean;
   m: Mutation;
 }) {
   const { t } = useTranslation();
+  const ref = useRef<HTMLLIElement>(null);
   const result = est.surfaces.find((r) => r.id === surface.id)!;
   const openings = house.surfaces.filter((s) => s.parentId === surface.id);
+  // An edge tapped in the outline may open a wall further down the list.
+  useEffect(() => {
+    if (open) ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [open]);
+  const editing = canEdit && open;
   return (
-    <li className={`rounded-lg border p-3 ${selected ? 'border-ink/40 bg-ink/5' : 'border-hairline'}`}>
+    <li ref={ref} className={`rounded-lg border p-3 ${selected ? 'border-ink/40 bg-ink/5' : 'border-hairline'}`}>
       {canEdit ? (
-        <SurfaceForm key={`${surface.id}:${surface.areaM2}:${surface.construction}:${surface.uValue}:${surface.adjacency}:${surface.adjacentRoomId}`} house={house} room={room} surface={surface} result={result} openings={openings.length} m={m} />
+        <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 text-left">
+          <SurfaceLine house={house} surface={surface} result={result} />
+          <Icon name={open ? 'perfect' : 'edit'} className="mt-0.5 h-4 w-4 text-ink-muted" />
+        </button>
       ) : (
         <SurfaceLine house={house} surface={surface} result={result} />
       )}
-      {(openings.length > 0 || (canEdit && surface.kind === 'wall')) && (
+      {editing && (
+        <div className="mt-3 border-t border-hairline pt-3">
+          <SurfaceForm
+            key={`${surface.id}:${surface.areaM2}:${surface.construction}:${surface.uValue}:${surface.adjacency}:${surface.adjacentRoomId}`}
+            house={house}
+            room={room}
+            surface={surface}
+            result={result}
+            openings={openings.length}
+            compact
+            m={m}
+          />
+        </div>
+      )}
+      {(openings.length > 0 || (editing && surface.kind === 'wall')) && (
         <ul className="mt-2 space-y-2 border-l border-hairline pl-3">
           {openings.map((o) => {
             const r = est.surfaces.find((x) => x.id === o.id)!;
             return (
               <li key={o.id}>
-                {canEdit ? (
+                {editing ? (
                   <SurfaceForm key={`${o.id}:${o.areaM2}:${o.construction}:${o.uValue}`} house={house} room={room} surface={o} result={r} openings={0} m={m} />
                 ) : (
                   <SurfaceLine house={house} surface={o} result={r} />
@@ -508,7 +606,7 @@ function SurfaceItem({
               </li>
             );
           })}
-          {canEdit && surface.kind === 'wall' && <NewOpening key={openings.length} wall={surface} m={m} />}
+          {editing && surface.kind === 'wall' && <NewOpening key={openings.length} wall={surface} m={m} />}
         </ul>
       )}
     </li>
@@ -546,8 +644,8 @@ function SurfaceLine({ house, surface, result }: { house: HouseDetail; surface: 
   const c = construction(surface.construction);
   const adj = adjacencyText(t, house, surface);
   return (
-    <div className="space-y-1 text-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <span className="block min-w-0 flex-1 space-y-1 text-sm">
+      <span className="flex flex-wrap items-baseline justify-between gap-2">
         <span>
           <span className="font-medium">{surfaceLabel(t, surface)}</span>
           {adj && <span className="ml-2 text-ink-muted">{adj}</span>}
@@ -565,10 +663,10 @@ function SurfaceLine({ house, surface, result }: { house: HouseDetail; surface: 
           {' · '}
           {lossText(t, result)}
         </span>
-      </div>
-      {c && surface.uValue == null && <div className="text-ink-muted">{constructionName(t, c.key)}</div>}
+      </span>
+      {c && surface.uValue == null && <span className="block text-ink-muted">{constructionName(t, c.key)}</span>}
       <Issues result={result} />
-    </div>
+    </span>
   );
 }
 
@@ -672,6 +770,7 @@ function SurfaceForm({
   surface,
   result,
   openings,
+  compact = false,
   m,
 }: {
   house: HouseDetail;
@@ -679,6 +778,8 @@ function SurfaceForm({
   surface: RoomSurface;
   result: SurfaceResult;
   openings: number;
+  /** Below the surface's own line, which already shows label, figures and issues. */
+  compact?: boolean;
   m: Mutation;
 }) {
   const { t } = useTranslation();
@@ -706,13 +807,17 @@ function SurfaceForm({
   };
   return (
     <form onSubmit={save} aria-label={label} className="space-y-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="num text-ink-muted">
-          {t('envelope.uShort', { value: formatFixed(result.u, 2) })} · {lossText(t, result)}
-        </span>
-      </div>
-      <Issues result={result} />
+      {!compact && (
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+            <span className="font-medium">{label}</span>
+            <span className="num text-ink-muted">
+              {t('envelope.uShort', { value: formatFixed(result.u, 2) })} · {lossText(t, result)}
+            </span>
+          </div>
+          <Issues result={result} />
+        </>
+      )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Field label={t('envelope.area')}>
           {(id) => (
@@ -743,7 +848,20 @@ function SurfaceForm({
 
 const TOP_KINDS = ['wall', 'floor', 'ceiling'] as const;
 
-function NewSurface({ house, room, edge, m }: { house: HouseDetail; room: Room; edge: number | null; m: Mutation }) {
+function NewSurface({
+  house,
+  room,
+  edge,
+  m,
+  onClose,
+}: {
+  house: HouseDetail;
+  room: Room;
+  edge: number | null;
+  m: Mutation;
+  /** With the new surface, so its form opens next (windows go on a wall). */
+  onClose: (added?: RoomSurface) => void;
+}) {
   const { t } = useTranslation();
   const outline = roomOutline(room, house.floors);
   const taken = new Set(house.surfaces.filter((s) => s.roomId === room.id && s.edgeIndex != null).map((s) => s.edgeIndex));
@@ -757,16 +875,21 @@ function NewSurface({ house, room, edge, m }: { house: HouseDetail; room: Room; 
   const onEdge = kind === 'wall' && edgeIndex !== '';
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    await m.run(() =>
-      api.addSurface(room.id, {
+    const before = new Set(house.surfaces.map((s) => s.id));
+    let added: RoomSurface | undefined;
+    const ok = await m.run(async () => {
+      const h = await api.addSurface(room.id, {
         kind,
         edgeIndex: onEdge ? Number(edgeIndex) : null,
         areaM2: toNum(area),
         adjacency,
         adjacentRoomId: adjacency === 'heated_room' && neighbour ? neighbour : null,
         ...c.body(),
-      }),
-    );
+      });
+      added = h.surfaces.find((s) => !before.has(s.id));
+      return h;
+    });
+    if (ok) onClose(added);
   };
   return (
     <form onSubmit={add} aria-label={t('envelope.addSurface')} className="space-y-2 border-t border-hairline pt-3">
@@ -811,9 +934,12 @@ function NewSurface({ house, room, edge, m }: { house: HouseDetail; room: Room; 
         <AdjacencyFields house={house} room={room} adjacency={adjacency} setAdjacency={setAdjacency} neighbour={neighbour} setNeighbour={setNeighbour} />
         <ConstructionFields c={c} />
       </div>
-      <Button type="submit" disabled={m.busy}>
-        {t('envelope.addSurface')}
-      </Button>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={m.busy}>
+          {t('envelope.addSurface')}
+        </Button>
+        <Button onClick={() => onClose()}>{t('common.cancel')}</Button>
+      </div>
     </form>
   );
 }
