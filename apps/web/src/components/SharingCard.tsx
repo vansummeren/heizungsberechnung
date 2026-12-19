@@ -7,6 +7,7 @@ import { errorText } from '../lib/errors';
 import { formatDate } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Field, Input, Notice, Select } from './ui';
+import { HelpTextLink } from './HelpLink';
 
 const ROLES: HouseRole[] = ['owner', 'editor', 'viewer'];
 const SHARE_ROLES = ['editor', 'viewer'] as const;
@@ -204,7 +205,9 @@ function InviteForm({
       <Field label={t('sharing.validDays')}>
         {(id) => <Input id={id} type="number" min="1" max="30" step="1" value={days} onChange={(e) => setDays(e.target.value)} />}
       </Field>
-      <p className="text-sm text-ink-muted sm:col-span-3">{t('sharing.roleHelp')}</p>
+      <p className="text-sm text-ink-muted sm:col-span-3">
+        {t('sharing.roleHelp')} <HelpTextLink to="sharing" />
+      </p>
       <Button type="submit" variant="primary" disabled={busy}>
         {t('sharing.create')}
       </Button>

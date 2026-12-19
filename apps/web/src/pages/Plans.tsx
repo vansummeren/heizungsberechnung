@@ -22,6 +22,7 @@ import { deleteManifoldText, runLabel } from '../lib/deleteWarnings';
 import { LevelInput, levelText, parseLevel, useLevelFromLabel } from '../components/FloorLevel';
 import { PageTitle } from '../components/graphics';
 import { EditToggle } from '../components/EditToggle';
+import { HelpLink } from '../components/HelpLink';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 const str = (n: number | null | undefined): string => (n == null ? '' : String(n));
@@ -47,7 +48,7 @@ export function Plans() {
           ← {h.name}
         </Link>
         <div className="mt-1 flex items-start justify-between gap-3">
-          <PageTitle art="plans">{t('plan.title')}</PageTitle>
+          <PageTitle art="plans" after={<HelpLink to="plans" />}>{t('plan.title')}</PageTitle>
           {isOwner && (
             <EditToggle editing={canEdit} onToggle={() => setEditing((e) => !e)} />
           )}

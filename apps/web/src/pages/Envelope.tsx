@@ -37,6 +37,7 @@ import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Figure, Input, Notice, Select } from '../components/ui';
 import { Icon, PageTitle } from '../components/graphics';
 import { EditToggle } from '../components/EditToggle';
+import { HelpLink, HelpTextLink } from '../components/HelpLink';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 const str = (n: number | null | undefined): string => (n == null ? '' : String(n));
@@ -64,7 +65,7 @@ export function Envelope() {
           ← {h.name}
         </Link>
         <div className="mt-1 flex items-start justify-between gap-3">
-          <PageTitle art="envelope">{t('envelope.title')}</PageTitle>
+          <PageTitle art="envelope" after={<HelpLink to="envelope" />}>{t('envelope.title')}</PageTitle>
           {isOwner && (
             <EditToggle editing={canEdit} onToggle={() => setEditing((e) => !e)} />
           )}
@@ -331,7 +332,11 @@ function RoomSection({ house, room, setHouse, canEdit }: CardProps & { room: Roo
             <Pair label={t('envelope.hVent')} value={t('envelope.hUnit', { value: formatFixed(est.hVentWK, 1) })} />
             <Pair label={t('envelope.zoneLoss')} value={formatWatts(est.zoneW)} />
           </dl>
-          {est.volumeM3 == null && <p className="text-sm text-ink-muted">{t('envelope.noVolume')}</p>}
+          {est.volumeM3 == null && (
+            <p className="text-sm text-ink-muted">
+              {t('envelope.noVolume')} <HelpTextLink to="incomplete" />
+            </p>
+          )}
           {canEdit && <RoomData key={`${room.volumeM3}:${room.airChangeRate}`} house={house} room={room} m={m} />}
           {outline ? (
             <OutlinePicker room={room} house={house} surfaces={own} selected={edge} onSelect={selectEdge} />

@@ -53,15 +53,35 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+  // Screenshots of the manual (D-44): kept once seen, not downloaded in advance.
+  if (url.pathname.startsWith('/help/')) {
+    event.respondWith(
+      caches.open(CACHE).then((cache) =>
+        cache.match(req).then(
+          (hit) =>
+            hit ||
+            fetch(req).then((res) => {
+              if (res.ok) void cache.put(req, res.clone());
+              return res;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
   event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
 });
 `;
+
+/** Lazy chunks that still belong to the offline copy: the manual (D-44). */
+const OFFLINE_CHUNKS = ['Help'];
 
 /**
  * Files the app shell needs: the entry chunks and everything they import statically,
  * styles, fonts and other assets. Chunks only reached by import() (plan editor, PDF
  * reader, 3D view) and their assets are left out: they need the server anyway, and
- * the core app should not download them (architecture §5.3).
+ * the core app should not download them (architecture §5.3). The manual is the
+ * exception: it is small and wanted in the cellar.
  */
 export function shellFiles(bundle: OutputBundle): string[] {
   const chunks = Object.values(bundle).filter((f): f is OutputChunk => f.type === 'chunk');
@@ -72,7 +92,7 @@ export function shellFiles(bundle: OutputBundle): string[] {
     const chunk = chunks.find((c) => c.fileName === name);
     chunk?.imports.forEach(visit);
   };
-  chunks.filter((c) => c.isEntry).forEach((c) => visit(c.fileName));
+  chunks.filter((c) => c.isEntry || OFFLINE_CHUNKS.includes(c.name)).forEach((c) => visit(c.fileName));
   const lazyAssets = new Set(
     chunks
       .filter((c) => !shell.has(c.fileName))
@@ -92,7 +112,10 @@ export function serviceWorker(): Plugin {
       const built = shellFiles(bundle);
       // Files from public/ (copied as they are), e.g. the theme script.
       const publicDir = path.resolve(import.meta.dirname, 'public');
-      const fromPublic = readdirSync(publicDir).filter((f) => !f.startsWith('.'));
+      // Top level only: public/help/ (screenshots of the manual) is cached when viewed.
+      const fromPublic = readdirSync(publicDir, { withFileTypes: true })
+        .filter((f) => f.isFile() && !f.name.startsWith('.'))
+        .map((f) => f.name);
       const files = ['/index.html', ...[...built, ...fromPublic].sort().map((f) => `/${f}`)];
       const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
       this.emitFile({

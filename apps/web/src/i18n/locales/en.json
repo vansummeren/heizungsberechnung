@@ -735,5 +735,15 @@
     "noVolume": "Volume unknown: without outline or entered volume the ventilation loss is missing.",
     "volumeField": "Volume (m³)",
     "roomData": "Room data {{name}}"
+  },
+  "help": {
+    "title": "Help",
+    "home": "Start page",
+    "intro": "The guide to the app: how to set up your house, run the balancing step by step and what is behind the recommendations. The help also works offline.",
+    "inChapter": "In this chapter",
+    "prev": "Previous chapter",
+    "next": "Next chapter",
+    "open": "Help on this area",
+    "more": "More in the help"
   }
 }

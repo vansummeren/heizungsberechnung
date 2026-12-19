@@ -7,6 +7,7 @@ import { formatDate, formatFixed, formatMeters, formatDateTime, formatNumber, fo
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Figure, Notice } from '../components/ui';
 import { PageTitle } from '../components/graphics';
+import { HelpLink } from '../components/HelpLink';
 
 const th = 'px-2 py-1.5 text-left text-xs font-medium text-ink-muted';
 const td = 'px-2 py-1.5 align-top';
@@ -35,7 +36,7 @@ export function Summary() {
           ← {x.house.name}
         </Link>
         <div className="mt-1">
-          <PageTitle art="summary">{t('export.title', { name: x.house.name })}</PageTitle>
+          <PageTitle art="summary" after={<HelpLink to="summary" />}>{t('export.title', { name: x.house.name })}</PageTitle>
         </div>
         <p className="text-sm text-ink-muted">
           {[x.house.insulationGrade ? t(`enums.insulation.${x.house.insulationGrade}`) : null, t('export.asOf', { time: formatDateTime(x.exportedAt) })]

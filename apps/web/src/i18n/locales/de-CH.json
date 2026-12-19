@@ -735,5 +735,15 @@
     "noVolume": "Volumen unbekannt: Ohne Umriss oder eingetragenes Volumen fehlt der Lüftungsverlust.",
     "volumeField": "Volumen (m³)",
     "roomData": "Raumdaten {{name}}"
+  },
+  "help": {
+    "title": "Hilfe",
+    "home": "Startseite",
+    "intro": "Die Anleitung zur App: wie du dein Haus erfasst, den Abgleich Schritt für Schritt durchführst und was hinter den Empfehlungen steckt. Die Hilfe funktioniert auch offline.",
+    "inChapter": "In diesem Kapitel",
+    "prev": "Vorheriges Kapitel",
+    "next": "Nächstes Kapitel",
+    "open": "Hilfe zu diesem Bereich",
+    "more": "Mehr dazu in der Hilfe"
   }
 }
