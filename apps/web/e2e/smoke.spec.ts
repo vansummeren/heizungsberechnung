@@ -5,8 +5,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // is covered by the API tests; this checks that the screens work together.
 
 /** Clicks and waits until the change it sends has been answered. */
-async function submit(page: Page, button: Locator) {
-  const answered = page.waitForResponse((r) => r.url().includes('/api/') && r.request().method() !== 'GET');
+/** Clicks and waits for the save to be answered; `path` picks the request when a click sends several. */
+async function submit(page: Page, button: Locator, path = '/api/') {
+  const answered = page.waitForResponse((r) => r.url().includes(path) && r.request().method() !== 'GET');
   await button.click();
   expect((await answered).ok()).toBe(true);
 }
@@ -25,7 +26,9 @@ async function chooseFloor(page: Page, floor: string) {
 async function addRoom(page: Page, room: string, floor: string, setting: string) {
   await page.getByLabel('Raum', { exact: true }).fill(room);
   await chooseFloor(page, floor);
-  await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }));
+  await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }), '/rooms');
+  // The form starts over once the room is in the list
+  await expect(page.getByLabel('Raum', { exact: true })).toHaveValue('');
   const row = page.locator('li', { hasText: room }).first();
   await row.getByLabel('Voreinstellung').fill(setting);
   await submit(page, row.getByRole('button', { name: 'Hinzufügen' }));

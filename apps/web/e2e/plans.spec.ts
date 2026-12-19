@@ -4,8 +4,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // FR-01b and FR-01d: upload a plan, calibrate it, place a manifold and the heat
 // generator, trace a pipe, read the pipe lengths, upload a PDF page, open the 3D view.
 
-async function submit(page: Page, button: Locator) {
-  const answered = page.waitForResponse((r) => r.url().includes('/api/') && r.request().method() !== 'GET');
+/** Clicks and waits for the save to be answered; `path` picks the request when a click sends several. */
+async function submit(page: Page, button: Locator, path = '/api/') {
+  const answered = page.waitForResponse((r) => r.url().includes(path) && r.request().method() !== 'GET');
   await button.click();
   expect((await answered).ok()).toBe(true);
 }
@@ -103,7 +104,9 @@ test('plan, manifolds, pipe lengths and the 3D view', async ({ page }, info) => 
   for (const room of ['Wohnen', 'Bad']) {
     await page.getByLabel('Raum', { exact: true }).fill(room);
     await chooseFloor(page, 'EG');
-    await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }));
+    await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }), '/rooms');
+    // The form starts over once the room is in the list
+    await expect(page.getByLabel('Raum', { exact: true })).toHaveValue('');
   }
   await page.getByRole('button', { name: 'Fertig' }).click();
 
