@@ -99,3 +99,8 @@ body {
 .num {
   font-variant-numeric: tabular-nums;
 }
+
+/* D-43: line graphics keep 1.5 px strokes at every size. */
+.gfx * {
+  vector-effect: non-scaling-stroke;
+}

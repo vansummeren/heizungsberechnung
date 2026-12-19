@@ -143,6 +143,8 @@ The design system is built around four concrete UI principles:
 * **Mobile-First Boiler Cards vs. Desktop Split-Views**: On mobile viewports, the active balancing process presents focused, one-hand-friendly action cards—weather-gate status, current curve parameters, quick room-feedback toggles, and one-tap rollback. On tablets and desktops, the layout expands into a responsive split-view showing the 2D floor plan or 3D model alongside the room list and decision-engine recommendations.
 * **Progressive Disclosure for Optional Depth**: The initial setup screen asks only for the house name, heat generator type, circuits, and rooms. Optional modules—floor plan upload, pipe diameters, building envelope surfaces, and 3D visualization—sit behind clean, non-blocking drawers or tabs labeled with their purpose (such as *"Optional: Add plans & pipe runs"* or *"Optional: Envelope details for future heat pump sizing"*).
 
+Line graphics in the text colour complement the type for orientation: a logo, one motif per area and a few icons (D-43).
+
 With the frontend architecture and design system established, the final section defines the REST API surface and container operational standards needed to run the platform reliably.
 
 ---

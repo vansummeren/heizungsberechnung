@@ -186,7 +186,8 @@
     "deleteCircuitConfirm": "Heizkreis «{{name}}» löschen?",
     "deleteCircuitRooms_one": "Der Raum dieses Heizkreises bleibt erhalten, ist danach aber keinem Heizkreis mehr zugeordnet.",
     "deleteCircuitRooms_other": "Die {{count}} Räume dieses Heizkreises bleiben erhalten, sind danach aber keinem Heizkreis mehr zugeordnet.",
-    "deleteEmitterConfirm": "Heizfläche «{{name}}» in «{{room}}» löschen? Ventil und Einstellungen gehen verloren."
+    "deleteEmitterConfirm": "Heizfläche «{{name}}» in «{{room}}» löschen? Ventil und Einstellungen gehen verloren.",
+    "areas": "Bereiche des Hauses"
   },
   "process": {
     "weather": "Aussentemperatur",

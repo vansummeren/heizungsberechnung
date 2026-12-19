@@ -6,6 +6,7 @@ import { download, fileName, roomsCsv } from '../lib/exportCsv';
 import { formatDate, formatMeters, formatDateTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card } from '../components/ui';
+import { PageTitle } from '../components/graphics';
 
 const th = 'px-2 py-1.5 text-left text-xs font-medium text-ink-muted';
 const td = 'px-2 py-1.5 align-top';
@@ -32,7 +33,9 @@ export function Summary() {
         <Link to={`/haus/${id}`} className="text-sm text-ink-muted hover:text-ink print:hidden">
           ← {x.house.name}
         </Link>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t('export.title', { name: x.house.name })}</h1>
+        <div className="mt-1">
+          <PageTitle art="summary">{t('export.title', { name: x.house.name })}</PageTitle>
+        </div>
         <p className="text-sm text-ink-muted">
           {[x.house.insulationGrade ? t(`enums.insulation.${x.house.insulationGrade}`) : null, t('export.asOf', { time: formatDateTime(x.exportedAt) })]
             .filter(Boolean)
