@@ -4,7 +4,11 @@
 import {
   nodeInfo,
   polygonAreaPx,
+  compareFloors,
+  DEFAULT_STOREY_HEIGHT_M,
+  floorElevations,
   runFrom,
+  SLAB_M,
   runTo,
   type Feedback,
   type HouseDetail,
@@ -17,8 +21,8 @@ import {
 export type Vec3 = [number, number, number];
 
 /** Storey height and slab when nothing is recorded. */
-const DEFAULT_HEIGHT = 2.5;
-const SLAB = 0.3;
+const DEFAULT_HEIGHT = DEFAULT_STOREY_HEIGHT_M;
+const SLAB = SLAB_M;
 /** An uncalibrated plan is assumed this wide (a typical house), so it still shows. */
 const ASSUMED_PLAN_WIDTH_M = 12;
 /** D-10: a room without outline and volume. */
@@ -93,14 +97,15 @@ export function toneOf(status: RoomStatus | undefined): RoomTone {
 }
 
 export function buildModel(house: HouseDetail, statuses: readonly RoomStatus[], opts: ModelOptions): HouseModel {
-  // Floors in order, plus a virtual one for rooms without a floor.
-  const sorted = [...house.floors].sort((a, b) => a.sortOrder - b.sortOrder || (a.elevationM ?? 0) - (b.elevationM ?? 0));
+  // Floors at their height (D-37: entered, else from the storey number); floors without
+  // either above the others, plus a virtual one for rooms without a floor.
+  const sorted = [...house.floors].sort(compareFloors);
+  const known = floorElevations(house.floors);
   const levels: { id: string; label: string; elevation: number; height: number; floor?: (typeof sorted)[number] }[] = [];
   for (const f of sorted) {
-    const prev = levels[levels.length - 1];
     const height = f.heightM ?? DEFAULT_HEIGHT;
-    const elevation = f.elevationM ?? (prev ? prev.elevation + prev.height + SLAB : 0);
-    levels.push({ id: f.id, label: f.label, elevation, height, floor: f });
+    const top = levels.reduce((y, l) => Math.max(y, l.elevation + l.height + SLAB), 0);
+    levels.push({ id: f.id, label: f.label, elevation: known.get(f.id) ?? (levels.length ? top : 0), height, floor: f });
   }
   if (house.rooms.some((r) => !r.floorId || !house.floors.some((f) => f.id === r.floorId))) {
     const top = levels.reduce((y, l) => Math.max(y, l.elevation + l.height + SLAB), 0);

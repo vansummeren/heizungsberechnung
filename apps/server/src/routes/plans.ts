@@ -4,7 +4,7 @@ import { rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { RoomStatus } from '@hb/shared';
+import { MAX_LEVEL, MIN_LEVEL, type RoomStatus } from '@hb/shared';
 import type { Config } from '../config.js';
 import type { Sql } from '../db/index.js';
 import { HttpError, notFound, parse } from '../http.js';
@@ -30,12 +30,13 @@ const PLAN_MIN_SIDE = 16;
 
 const floorFields = z.object({
   label: text(60),
-  sortOrder: z.number().int(),
+  level: z.number().int().min(MIN_LEVEL).max(MAX_LEVEL),
   elevationM: num(-50, 500).nullish(),
   heightM: num(1, 20).nullish(),
   scalePxPerM: num(0.01, 100_000).nullish(),
 });
-const floorCreate = floorFields.omit({ scalePxPerM: true }).extend({ sortOrder: floorFields.shape.sortOrder.default(0) });
+// D-37: the storey number is required for a new floor; old floors may lack it until edited.
+const floorCreate = floorFields.omit({ scalePxPerM: true });
 const floorPatch = floorFields.partial();
 
 const manifoldFields = z.object({
@@ -315,8 +316,8 @@ export async function planRoutes(app: FastifyInstance, { sql, cfg }: { sql: Sql;
         ORDER BY o.room_id, o.created_at DESC
       )
       SELECT r.id AS room_id, r.undersized_suspect, l.feedback, l.created_at AS at
-      FROM rooms r LEFT JOIN latest l ON l.room_id = r.id
-      WHERE r.house_id = ${houseId} ORDER BY r.sort_order, r.name`;
+      FROM rooms r LEFT JOIN latest l ON l.room_id = r.id LEFT JOIN floors f ON f.id = r.floor_id
+      WHERE r.house_id = ${houseId} ORDER BY f.level NULLS LAST, r.sort_order, r.name`;
     return rows.map((r) => ({ roomId: r.roomId, feedback: r.feedback, at: r.at ? r.at.toISOString() : null, undersizedSuspect: r.undersizedSuspect }));
   });
 }

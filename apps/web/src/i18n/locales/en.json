@@ -178,7 +178,10 @@
     "minSupplyTempHint": "read on the controller, optional",
     "curveLocked": "While the process is running, change slope and shift through the process.",
     "valveLocked": "While the process is running, change valve settings and flow through the process.",
-    "circuitLocked": "While the process is running, a room stays on its circuit."
+    "circuitLocked": "While the process is running, a room stays on its circuit.",
+    "noFloor": "No floor",
+    "newFloor": "New floor …",
+    "newFloorLabel": "Name of the floor"
   },
   "process": {
     "weather": "Outdoor temperature",
@@ -420,13 +423,12 @@
     "intro": "Optional: upload floor plans, mark the heat generator, manifolds and rooms, and trace the pipes. The app estimates pipe lengths from them. Balancing itself does not need any of this.",
     "view3d": "3D view",
     "floors": "Floors",
-    "floorsHint": "Height of the floor above the lowest one in metres. Rises between floors are derived from it.",
+    "floorsHint": "The storey sets the order: ground floor 0, above 1, 2 etc., below −1, −2 etc. \"Floor level\" is optional: left empty, it follows from the storey and the room heights (else 2.5 m) plus a 0.3 m slab. Rises between floors are derived from it.",
     "floorLabel": "Name",
     "elevation": "Floor level (m)",
     "height": "Room height (m)",
-    "sortOrder": "Order",
     "addFloor": "Add floor",
-    "noFloors": "No floors yet. A floor is also created when you give one for a room.",
+    "noFloors": "No floors yet. You can also add a floor while entering a room.",
     "deleteFloorConfirm": "Delete floor “{{label}}”? Its plan and everything drawn on it are removed. Rooms and pipe runs are kept.",
     "noPlan": "No plan uploaded for this floor yet.",
     "upload": "Upload plan",
@@ -516,7 +518,12 @@
     "afcExplain": "AFC valves limit the flow themselves, so the pipe length does not affect the distribution there. If a room with AFC valves stays too cold, the pipe cross-section is the more likely cause.",
     "noLengths": "No pipe runs to rooms yet.",
     "generatorNode": "Heat generator",
-    "editHint": "Tap “Edit” to upload plans and draw on them."
+    "editHint": "Tap “Edit” to upload plans and draw on them.",
+    "level": "Storey",
+    "levelHint": "Ground floor 0, above 1, 2 etc., below −1, −2 etc.",
+    "levelValue": "Storey {{level}}",
+    "levelUnknown": "Storey missing",
+    "levelMissing": "{{labels}}: the storey is missing. These floors come last and on top in the 3D view until you enter it."
   },
   "view3d": {
     "title": "3D view",

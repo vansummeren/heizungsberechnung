@@ -57,8 +57,9 @@ export interface Generator extends Placement {
 export interface Floor {
   id: string;
   label: string;
-  sortOrder: number;
-  /** Height of the floor level above the lowest one, in metres (3D view, pipe rises). */
+  /** Storey number (D-37): ground floor 0, above positive, below negative; null for floors from before it existed. */
+  level: number | null;
+  /** Height of the floor level above the ground floor in metres, as entered; else derived from `level` (floorElevations). */
   elevationM: number | null;
   /** Storey height in metres (3D view). */
   heightM: number | null;
@@ -371,7 +372,7 @@ export interface HouseExport {
   house: { name: string; insulationGrade: InsulationGrade | null };
   generators: Omit<Generator, 'id' | keyof Placement>[];
   /** FR-01b; empty when the optional plan module is not used. */
-  floors: { label: string; elevationM: number | null; heightM: number | null; hasPlan: boolean; calibrated: boolean }[];
+  floors: { label: string; level: number | null; elevationM: number | null; heightM: number | null; hasPlan: boolean; calibrated: boolean }[];
   manifolds: { name: string; circuitName: string | null; floor: string | null }[];
   pipeRuns: {
     circuitName: string;

@@ -31,8 +31,8 @@ function house(): HouseDetail {
       { id: 'c1', generatorId: null, name: 'FBH', supplyLevel: 'low', slope: 0.5, shift: 0, shiftStep: 3, slopeLabel: null, shiftLabel: null, minSupplyTempC: null, status: 'tuning', sortOrder: 0, version: 1 },
     ],
     floors: [
-      { id: 'eg', label: 'EG', sortOrder: 1, elevationM: null, heightM: 2.5, scalePxPerM: 100, plan: { mimeType: 'image/png', widthPx: 1000, heightPx: 800, pdfPage: null, uploadedAt: '2027-01-01T00:00:00Z' } },
-      { id: 'kg', label: 'KG', sortOrder: 0, elevationM: null, heightM: 2.2, scalePxPerM: null, plan: { mimeType: 'image/png', widthPx: 600, heightPx: 400, pdfPage: null, uploadedAt: '2027-01-01T00:00:00Z' } },
+      { id: 'eg', label: 'EG', level: 0, elevationM: null, heightM: 2.5, scalePxPerM: 100, plan: { mimeType: 'image/png', widthPx: 1000, heightPx: 800, pdfPage: null, uploadedAt: '2027-01-01T00:00:00Z' } },
+      { id: 'kg', label: 'KG', level: -1, elevationM: null, heightM: 2.2, scalePxPerM: null, plan: { mimeType: 'image/png', widthPx: 600, heightPx: 400, pdfPage: null, uploadedAt: '2027-01-01T00:00:00Z' } },
     ],
     generators: [{ id: 'g', type: 'gas', manufacturer: null, model: null, manualNotes: null, floorId: 'kg', posX: 50, posY: 50 }],
     manifolds: [
@@ -54,17 +54,17 @@ function house(): HouseDetail {
 const opts = { explode: false, hiddenFloors: new Set<string>(), generatorName: 'Wärmeerzeuger', noFloorLabel: 'Ohne Geschoss' };
 
 describe('3D model (FR-01d)', () => {
-  it('stacks floors by order, from their heights when no elevation is given', () => {
+  it('stacks floors by storey number around the ground floor when no elevation is given (D-37)', () => {
     const m = buildModel(house(), [], opts);
     expect(m.floors.map((f) => [f.id, f.y])).toEqual([
-      ['kg', 0],
-      ['eg', 2.5],
-      [NO_FLOOR, 5.3],
+      ['kg', -2.5],
+      ['eg', 0],
+      [NO_FLOOR, 2.8],
     ]);
     expect(m.uncalibrated).toEqual(['KG']);
     // the uncalibrated cellar plan is assumed 12 m wide
     expect(m.floors[0]!.plan).toEqual({ widthM: 12, heightM: 8 });
-    expect(buildModel(house(), [], { ...opts, explode: true }).floors.map((f) => f.y)).toEqual([0, 5.5, 11.3]);
+    expect(buildModel(house(), [], { ...opts, explode: true }).floors.map((f) => f.y)).toEqual([-2.5, 3, 8.8]);
   });
 
   it('draws outlines in metres and placeholder boxes from the volume (D-10)', () => {
@@ -84,15 +84,15 @@ describe('3D model (FR-01d)', () => {
     const main = m.pipes.find((p) => p.id === 'p1')!;
     // generator at 50 px on the 12 m-wide cellar plan (0.02 m/px) → 1 m; manifold at 100 px / 100 px/m → 1 m
     expect(main.points).toEqual([
-      [1, 0.8, 1],
-      [1, 3, 1],
+      [1, -1.7, 1],
+      [1, 0.5, 1],
     ]);
     const branch = m.pipes.find((p) => p.id === 'p2')!;
-    expect(branch.points[0]).toEqual([1, 3, 1]);
+    expect(branch.points[0]).toEqual([1, 0.5, 1]);
     expect(branch.points.slice(1, 4)).toEqual([
-      [1, 2.65, 1],
-      [2, 2.65, 1],
-      [2, 2.65, 1.5],
+      [1, 0.15, 1],
+      [2, 0.15, 1],
+      [2, 0.15, 1.5],
     ]);
     expect(m.unplaced).toEqual(['Lose']);
     expect(pipeRadius(16)).toBeCloseTo(0.032);
@@ -101,9 +101,10 @@ describe('3D model (FR-01d)', () => {
   it('leaves hidden floors out without moving the others', () => {
     const m = buildModel(house(), [], { ...opts, hiddenFloors: new Set(['kg']) });
     expect(m.floors.map((f) => f.id)).toEqual(['eg', NO_FLOOR]);
-    expect(m.floors[0]!.y).toBe(2.5);
+    expect(m.floors[0]!.y).toBe(0);
     expect(m.nodes.map((n) => n.id)).toEqual(['m']);
     const b = modelBounds(m);
-    expect(b.min[1]).toBeGreaterThan(0);
+    // the hidden cellar below the ground floor does not count
+    expect(b.min[1]).toBeGreaterThan(-2.5);
   });
 });

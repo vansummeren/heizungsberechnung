@@ -101,10 +101,15 @@ describe('houses and topology', () => {
     const house = await setupHouse(owner);
 
     expect(house.role).toBe('owner');
+    // Rooms by storey (D-37: EG 0 before OG 1), then by name
     expect(house.rooms.map((r) => [r.name, r.floorLabel, r.emitters.length])).toEqual([
-      ['Bad', 'OG', 1],
       ['Küche', 'EG', 1],
       ['Wohnen', 'EG', 1],
+      ['Bad', 'OG', 1],
+    ]);
+    expect(house.floors.map((f) => [f.label, f.level])).toEqual([
+      ['EG', 0],
+      ['OG', 1],
     ]);
     const list = await ok<{ id: string; role: string }[]>(await call(owner, 'GET', '/houses'));
     expect(list).toEqual([expect.objectContaining({ id: house.id, role: 'owner', activeProcessId: null })]);

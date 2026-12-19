@@ -11,9 +11,20 @@ async function submit(page: Page, button: Locator) {
   expect((await answered).ok()).toBe(true);
 }
 
+/** Picks the room's floor; the first time a floor is named, it is created (D-37: storey number from its name). */
+async function chooseFloor(page: Page, floor: string) {
+  const select = page.getByLabel('Geschoss', { exact: true });
+  const existing = select.locator('option', { hasText: `${floor} (` });
+  if ((await existing.count()) > 0) await select.selectOption({ label: (await existing.first().textContent())! });
+  else {
+    await select.selectOption({ label: 'Neues Geschoss …' });
+    await page.getByLabel('Name des Geschosses').fill(floor);
+  }
+}
+
 async function addRoom(page: Page, room: string, floor: string, setting: string) {
   await page.getByLabel('Raum', { exact: true }).fill(room);
-  await page.getByLabel('Geschoss').fill(floor);
+  await chooseFloor(page, floor);
   await submit(page, page.getByRole('button', { name: 'Raum hinzufügen' }));
   const row = page.locator('li', { hasText: room }).first();
   await row.getByLabel('Voreinstellung').fill(setting);

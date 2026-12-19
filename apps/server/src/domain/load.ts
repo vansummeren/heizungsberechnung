@@ -62,7 +62,7 @@ export async function loadHouse(sql: Sql, houseId: string, role: HouseRole): Pro
       SELECT r.id, r.circuit_id, f.label AS floor_label, r.floor_id, r.pos_x, r.pos_y, r.polygon, r.name,
              r.target_temp_c, r.volume_m3, r.undersized_suspect, r.undersized_note, r.sort_order
       FROM rooms r LEFT JOIN floors f ON f.id = r.floor_id
-      WHERE r.house_id = ${houseId} ORDER BY r.sort_order, r.name`,
+      WHERE r.house_id = ${houseId} ORDER BY f.level NULLS LAST, r.sort_order, r.name`,
     sql<Emitter[]>`
       SELECT e.id, e.room_id, e.name, e.type, e.valve_type, e.setting, e.scale_max, e.flow_l_min, e.version
       FROM heat_emitters e JOIN rooms r ON r.id = e.room_id
@@ -71,9 +71,9 @@ export async function loadHouse(sql: Sql, houseId: string, role: HouseRole): Pro
       SELECT id, house_id, name, status, settling_days, created_at, started_at, completed_at, thermostats_opened_at
       FROM balancing_processes WHERE house_id = ${houseId} ORDER BY created_at DESC`,
     sql<FloorRow[]>`
-      SELECT id, label, sort_order, elevation_m, height_m, plan_storage_key, plan_mime_type, plan_pdf_page,
+      SELECT id, label, level, elevation_m, height_m, plan_storage_key, plan_mime_type, plan_pdf_page,
              plan_width_px, plan_height_px, plan_uploaded_at, scale_px_per_m
-      FROM floors WHERE house_id = ${houseId} ORDER BY sort_order, elevation_m NULLS LAST, label`,
+      FROM floors WHERE house_id = ${houseId} ORDER BY level NULLS LAST, elevation_m NULLS LAST, label`,
     sql<Manifold[]>`
       SELECT id, name, circuit_id, floor_id, pos_x, pos_y FROM manifolds
       WHERE house_id = ${houseId} ORDER BY name, id`,
@@ -100,7 +100,7 @@ export async function loadHouse(sql: Sql, houseId: string, role: HouseRole): Pro
 export interface FloorRow {
   id: string;
   label: string;
-  sortOrder: number;
+  level: number | null;
   elevationM: number | null;
   heightM: number | null;
   planStorageKey: string | null;
@@ -116,7 +116,7 @@ function toFloor(f: FloorRow): Floor {
   return {
     id: f.id,
     label: f.label,
-    sortOrder: f.sortOrder,
+    level: f.level,
     elevationM: f.elevationM,
     heightM: f.heightM,
     plan:

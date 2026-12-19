@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   circuitLengthRows,
+  floorElevations,
   runLength,
   type Floor,
   type HouseDetail,
@@ -16,6 +17,7 @@ import { useHouseMutation, type Mutation } from '../lib/useHouseMutation';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Input, Notice, Select } from '../components/ui';
 import { PlanEditor, runLabel } from '../components/PlanEditor';
+import { LevelInput, levelText, parseLevel, useLevelFromLabel } from '../components/FloorLevel';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 const str = (n: number | null | undefined): string => (n == null ? '' : String(n));
@@ -86,15 +88,28 @@ function Errors({ m }: { m: Mutation }) {
 function FloorsCard({ house, setHouse, canEdit }: CardProps) {
   const { t } = useTranslation();
   const m = useHouseMutation(setHouse);
+  const missing = house.floors.filter((f) => f.level == null);
+  const elevations = floorElevations(house.floors);
   return (
     <Card title={t('plan.floors')}>
       <p className="mb-3 text-sm text-ink-muted">{t('plan.floorsHint')}</p>
+      {missing.length > 0 && (
+        <div className="mb-3">
+          <Notice tone="warm">{t('plan.levelMissing', { labels: missing.map((f) => f.label).join(', ') })}</Notice>
+        </div>
+      )}
       {house.floors.length === 0 ? (
         <p className="text-sm text-ink-muted">{t('plan.noFloors')}</p>
       ) : (
         <ul className="divide-y divide-hairline">
           {house.floors.map((f) => (
-            <FloorRow key={`${f.id}:${f.label}:${f.elevationM}:${f.heightM}:${f.sortOrder}`} floor={f} canEdit={canEdit} m={m} />
+            <FloorRow
+              key={`${f.id}:${f.label}:${f.elevationM}:${f.heightM}:${f.level}`}
+              floor={f}
+              derivedElevation={elevations.get(f.id) ?? null}
+              canEdit={canEdit}
+              m={m}
+            />
           ))}
         </ul>
       )}
@@ -104,26 +119,30 @@ function FloorsCard({ house, setHouse, canEdit }: CardProps) {
   );
 }
 
-function FloorRow({ floor, canEdit, m }: { floor: Floor; canEdit: boolean; m: Mutation }) {
+function FloorRow({ floor, derivedElevation, canEdit, m }: { floor: Floor; derivedElevation: number | null; canEdit: boolean; m: Mutation }) {
   const { t } = useTranslation();
   const [label, setLabel] = useState(floor.label);
+  const [level, setLevel] = useState(floor.level == null ? '' : String(floor.level));
   const [elevation, setElevation] = useState(str(floor.elevationM));
   const [height, setHeight] = useState(str(floor.heightM));
-  const [order, setOrder] = useState(String(floor.sortOrder));
   if (!canEdit) {
     return (
       <li className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-        <span className="font-medium">{floor.label}</span>
+        <span>
+          <span className="font-medium">{floor.label}</span>
+          <span className="ml-2 text-sm text-ink-muted">{levelText(t, floor.level)}</span>
+        </span>
         <span className="num text-sm text-ink-muted">
-          {t('plan.elevation')}: {formatNumber(floor.elevationM)} · {t('plan.height')}: {formatNumber(floor.heightM)}
+          {t('plan.elevation')}: {formatNumber(derivedElevation)} · {t('plan.height')}: {formatNumber(floor.heightM)}
         </span>
       </li>
     );
   }
   const save = (e: FormEvent) => {
     e.preventDefault();
+    const n = parseLevel(level);
     void m.run(() =>
-      api.updateFloor(floor.id, { label, elevationM: toNum(elevation), heightM: toNum(height), sortOrder: Number(order) || 0 }),
+      api.updateFloor(floor.id, { label, elevationM: toNum(elevation), heightM: toNum(height), ...(n == null ? {} : { level: n }) }),
     );
   };
   const remove = () => {
@@ -133,10 +152,20 @@ function FloorRow({ floor, canEdit, m }: { floor: Floor; canEdit: boolean; m: Mu
     <li className="py-3">
       <form onSubmit={save} className="grid grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto_auto] sm:items-end">
         <Field label={t('plan.floorLabel')}>{(id) => <Input id={id} value={label} required onChange={(e) => setLabel(e.target.value)} />}</Field>
-        <Field label={t('plan.elevation')}>{(id) => <Input id={id} inputMode="decimal" value={elevation} onChange={(e) => setElevation(e.target.value)} />}</Field>
+        <Field label={t('plan.level')}>{(id) => <LevelInput id={id} value={level} onChange={setLevel} />}</Field>
+        <Field label={t('plan.elevation')}>
+          {(id) => (
+            <Input
+              id={id}
+              inputMode="decimal"
+              value={elevation}
+              placeholder={floor.elevationM == null && derivedElevation != null ? formatNumber(derivedElevation) : undefined}
+              onChange={(e) => setElevation(e.target.value)}
+            />
+          )}
+        </Field>
         <Field label={t('plan.height')}>{(id) => <Input id={id} inputMode="decimal" value={height} onChange={(e) => setHeight(e.target.value)} />}</Field>
-        <Field label={t('plan.sortOrder')}>{(id) => <Input id={id} type="number" value={order} onChange={(e) => setOrder(e.target.value)} />}</Field>
-        <Button type="submit" disabled={m.busy}>
+        <Button type="submit" disabled={m.busy || parseLevel(level) == null}>
           {t('common.save')}
         </Button>
         <Button variant="danger" disabled={m.busy} onClick={remove}>
@@ -150,20 +179,25 @@ function FloorRow({ floor, canEdit, m }: { floor: Floor; canEdit: boolean; m: Mu
 function NewFloor({ house, m }: { house: HouseDetail; m: Mutation }) {
   const { t } = useTranslation();
   const [label, setLabel] = useState('');
+  const [round, setRound] = useState(0);
+  const [level, setLevel] = useLevelFromLabel(label, house.floors, round);
   const [elevation, setElevation] = useState('');
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    const sortOrder = Math.max(0, ...house.floors.map((f) => f.sortOrder + 1));
-    if (await m.run(() => api.addFloor(house.id, { label, elevationM: toNum(elevation), sortOrder }))) {
+    const n = parseLevel(level);
+    if (n == null) return;
+    if (await m.run(() => api.addFloor(house.id, { label: label.trim(), level: n, elevationM: toNum(elevation) }))) {
       setLabel('');
       setElevation('');
+      setRound((r) => r + 1);
     }
   };
   return (
-    <form onSubmit={add} className="mt-3 grid grid-cols-2 gap-2 border-t border-hairline pt-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+    <form onSubmit={add} className="mt-3 grid grid-cols-2 gap-2 border-t border-hairline pt-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
       <Field label={t('plan.floorLabel')}>{(id) => <Input id={id} value={label} required onChange={(e) => setLabel(e.target.value)} />}</Field>
+      <Field label={t('plan.level')}>{(id) => <LevelInput id={id} value={level} onChange={setLevel} />}</Field>
       <Field label={t('plan.elevation')}>{(id) => <Input id={id} inputMode="decimal" value={elevation} onChange={(e) => setElevation(e.target.value)} />}</Field>
-      <Button type="submit" variant="primary" disabled={m.busy || !label.trim()}>
+      <Button type="submit" variant="primary" disabled={m.busy || !label.trim() || parseLevel(level) == null}>
         {t('plan.addFloor')}
       </Button>
     </form>
@@ -175,7 +209,8 @@ function NewFloor({ house, m }: { house: HouseDetail; m: Mutation }) {
 function PlanCard({ house, setHouse, canEdit }: CardProps) {
   const { t } = useTranslation();
   const m = useHouseMutation(setHouse);
-  const [floorId, setFloorId] = useState(house.floors[0]!.id);
+  // Opens on the ground floor where there is one (D-37)
+  const [floorId, setFloorId] = useState((house.floors.find((f) => f.level === 0) ?? house.floors[0]!).id);
   const floor = house.floors.find((f) => f.id === floorId) ?? house.floors[0]!;
   const [replacing, setReplacing] = useState(false);
 
