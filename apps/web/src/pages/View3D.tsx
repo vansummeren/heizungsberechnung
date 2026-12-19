@@ -8,6 +8,7 @@ import { buildModel, toneOf, type RoomTone } from '../lib/model3d';
 import { useResource } from '../lib/useResource';
 import { Button, Notice } from '../components/ui';
 import { Scene3D, UNDERSIZED_COLOUR } from '../components/Scene3D';
+import { PageTitle } from '../components/graphics';
 
 const TONE_CLASS: Record<RoomTone, string> = {
   too_cold: 'bg-cold',
@@ -76,7 +77,9 @@ function View({ house, statuses }: { house: HouseDetail; statuses: RoomStatus[] 
         <Link to={`/haus/${house.id}/plan`} className="text-sm text-ink-muted hover:text-ink">
           ← {t('plan.title')}
         </Link>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t('view3d.title')}</h1>
+        <div className="mt-1">
+          <PageTitle art="view3d">{t('view3d.title')}</PageTitle>
+        </div>
         <p className="text-ink-muted">{t('view3d.intro')}</p>
       </div>
 

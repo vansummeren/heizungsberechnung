@@ -186,7 +186,8 @@
     "deleteCircuitConfirm": "Delete circuit “{{name}}”?",
     "deleteCircuitRooms_one": "Its room is kept but no longer belongs to a circuit.",
     "deleteCircuitRooms_other": "Its {{count}} rooms are kept but no longer belong to a circuit.",
-    "deleteEmitterConfirm": "Delete emitter “{{name}}” in “{{room}}”? Its valve and settings are lost."
+    "deleteEmitterConfirm": "Delete emitter “{{name}}” in “{{room}}”? Its valve and settings are lost.",
+    "areas": "Areas of the house"
   },
   "process": {
     "weather": "Outdoor temperature",

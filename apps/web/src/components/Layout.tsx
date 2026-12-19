@@ -6,6 +6,8 @@ import { offline } from '../lib/offline';
 import { AppVersion } from './AppVersion';
 import { OfflineBanner } from './OfflineBanner';
 import { ThemeSwitch } from './ThemeSwitch';
+import { Logo } from './graphics';
+import { Link } from 'react-router';
 
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
   const { t } = useTranslation();
@@ -22,7 +24,11 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b print:hidden border-hairline bg-surface/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <span className="font-semibold tracking-tight">{t('app.name')}</span>
+          <Link to="/" aria-label={t('app.name')} className="flex min-h-11 items-center gap-2 font-semibold tracking-tight">
+            <Logo className="h-7 w-7" />
+            {/* Phones: the logo alone, so theme switch and logout keep their room */}
+            <span className="hidden sm:inline">{t('app.name')}</span>
+          </Link>
           <div className="flex items-center gap-3 text-sm">
             <ThemeSwitch />
             <span className="hidden text-ink-muted sm:inline" title={t('auth.loggedInAs', { name })}>

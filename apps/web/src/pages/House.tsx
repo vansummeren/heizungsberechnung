@@ -27,6 +27,7 @@ import { useHouseMutation } from '../lib/useHouseMutation';
 import { Badge, Button, Card, Explain, Field, Input, Notice, Select } from '../components/ui';
 import { SharingCard } from '../components/SharingCard';
 import { LevelInput, levelText, parseLevel, useLevelFromLabel } from '../components/FloorLevel';
+import { Art, PageTitle, type ArtName } from '../components/graphics';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 const str = (n: number | null | undefined): string => (n == null ? '' : String(n));
@@ -72,7 +73,7 @@ export function House() {
           ← {t('common.back')}
         </Link>
         <div className="mt-1 flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{h.name}</h1>
+          <PageTitle art="house">{h.name}</PageTitle>
           {isOwner && (
             <Button variant={canEdit ? 'primary' : 'secondary'} className="shrink-0" onClick={toggleEdit}>
               {canEdit ? t('house.editDone') : t('house.edit')}
@@ -80,22 +81,12 @@ export function House() {
           )}
         </div>
         <p className="text-ink-muted">{t('house.quickStart')}</p>
-        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
-          <Link to={`/haus/${h.id}/zusammenfassung`} className="underline">
-            {t('export.link')}
-          </Link>
-          <Link to={`/haus/${h.id}/plan`} className="underline">
-            {t('plan.link')}
-          </Link>
-          <Link to={`/haus/${h.id}/huelle`} className="underline">
-            {t('envelope.link')}
-          </Link>
-          {h.rooms.length > 0 && (
-            <Link to={`/haus/${h.id}/3d`} className="underline">
-              {t('plan.view3d')}
-            </Link>
-          )}
-        </div>
+        <nav className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={t('house.areas')}>
+          <AreaLink to={`/haus/${h.id}/zusammenfassung`} art="summary" label={t('export.link')} />
+          <AreaLink to={`/haus/${h.id}/plan`} art="plans" label={t('plan.link')} />
+          <AreaLink to={`/haus/${h.id}/huelle`} art="envelope" label={t('envelope.link')} />
+          {h.rooms.length > 0 && <AreaLink to={`/haus/${h.id}/3d`} art="view3d" label={t('plan.view3d')} />}
+        </nav>
         {isOwner && !canEdit && h.circuits.length === 0 && (
           <div className="mt-3">
             <Notice>{t('house.editHint')}</Notice>
@@ -909,5 +900,18 @@ function EmitterForm({
         </div>
       )}
     </form>
+  );
+}
+
+/** An optional area of the house, as a tile with its motif (D-43). */
+function AreaLink({ to, art, label }: { to: string; art: ArtName; label: string }) {
+  return (
+    <Link
+      to={to}
+      className="flex min-h-11 items-center gap-3 rounded-xl border border-hairline bg-surface-raised px-3 py-2 text-sm font-medium transition hover:border-ink/30"
+    >
+      <Art name={art} className="h-9 w-9" />
+      <span className="min-w-0 hyphens-auto">{label}</span>
+    </Link>
   );
 }

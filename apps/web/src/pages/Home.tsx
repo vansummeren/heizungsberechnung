@@ -7,6 +7,7 @@ import { errorText } from '../lib/errors';
 import { formatDayTime } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Field, Input, Notice, Select } from '../components/ui';
+import { Art } from '../components/graphics';
 
 export function Home() {
   const { t } = useTranslation();
@@ -58,9 +59,12 @@ export function Home() {
       )}
 
       {houses.data && houses.data.length === 0 && (
-        <div>
+        <div className="flex items-center gap-4">
+          <Art name="house" className="h-16 w-16" />
+          <div>
           <p className="font-medium">{t('home.empty')}</p>
           <p className="text-ink-muted">{t('home.emptyHint')}</p>
+          </div>
         </div>
       )}
 

@@ -17,6 +17,7 @@ import { offline, useOffline, type QueuedEntry } from '../lib/offline';
 import { formatDayTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Input, Notice, cx } from '../components/ui';
+import { Icon, PageTitle } from '../components/graphics';
 
 type Rec = ProcessState['evaluation']['circuits'][number];
 type Gate = ProcessState['evaluation']['gate'];
@@ -72,7 +73,7 @@ export function Process() {
           ← {house.name}
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{p.name}</h1>
+          <PageTitle art="process">{p.name}</PageTitle>
           <Badge tone={active ? 'perfect' : 'neutral'}>{t(`enums.processStatus.${p.status}`)}</Badge>
         </div>
       </div>
@@ -494,7 +495,10 @@ function RoomsCard({ ctx }: { ctx: Ctx }) {
                           last?.feedback === f ? `${FEEDBACK_ACTIVE[f]} text-ink` : 'border-hairline hover:bg-surface',
                         )}
                       >
-                        {t(`enums.feedback.${f}`)}
+                        <span className="inline-flex items-center justify-center gap-1.5">
+                          <Icon name={f} className="h-4 w-4" />
+                          {t(`enums.feedback.${f}`)}
+                        </span>
                       </button>
                     ))}
                   </div>
