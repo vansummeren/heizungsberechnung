@@ -35,6 +35,7 @@ import { useHouseMutation, type Mutation } from '../lib/useHouseMutation';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Figure, Input, Notice, Select } from '../components/ui';
 import { PageTitle } from '../components/graphics';
+import { EditToggle } from '../components/EditToggle';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 const str = (n: number | null | undefined): string => (n == null ? '' : String(n));
@@ -63,9 +64,7 @@ export function Envelope() {
         <div className="mt-1 flex items-start justify-between gap-3">
           <PageTitle art="envelope">{t('envelope.title')}</PageTitle>
           {isOwner && (
-            <Button variant={canEdit ? 'primary' : 'secondary'} className="shrink-0" onClick={() => setEditing((e) => !e)}>
-              {canEdit ? t('house.editDone') : t('house.edit')}
-            </Button>
+            <EditToggle editing={canEdit} onToggle={() => setEditing((e) => !e)} />
           )}
         </div>
         <p className="text-ink-muted">{t('envelope.intro')}</p>
