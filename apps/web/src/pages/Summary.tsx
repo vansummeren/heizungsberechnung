@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { HouseExport } from '@hb/shared';
 import { api } from '../lib/api';
 import { download, fileName, roomsCsv } from '../lib/exportCsv';
-import { formatDate, formatDateTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
+import { formatDate, formatMeters, formatDateTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card } from '../components/ui';
 
@@ -117,6 +117,11 @@ export function Summary() {
                   <td className={td}>
                     <div className="font-medium">{r.name}</div>
                     {r.floor && <div className="text-xs text-ink-muted">{r.floor}</div>}
+                    {r.supplyLengthM != null && (
+                      <div className="num text-xs text-ink-muted">
+                        {t('plan.pipeRun')}: {formatMeters(r.supplyLengthM)}
+                      </div>
+                    )}
                     {r.undersizedSuspect && <Badge tone="cold">{t('process.undersizedMarked')}</Badge>}
                   </td>
                   <td className={td}>{r.circuitName ?? t('house.unassigned')}</td>
@@ -148,6 +153,39 @@ export function Summary() {
           </table>
         </div>
       </Card>
+
+      {x.pipeRuns.length > 0 && (
+        <Card title={t('plan.pipeRuns')}>
+          <div className="overflow-x-auto">
+            <table className="num w-full text-sm">
+              <thead>
+                <tr className="border-b border-hairline">
+                  <th className={th}>{t('house.circuit')}</th>
+                  <th className={th}>{t('plan.from')}</th>
+                  <th className={th}>{t('plan.to')}</th>
+                  <th className={th}>{t('plan.diameter')}</th>
+                  <th className={th}>{t('plan.horizontal')}</th>
+                  <th className={th}>{t('plan.verticalShort')}</th>
+                  <th className={th}>{t('plan.total')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {x.pipeRuns.map((p, i) => (
+                  <tr key={i}>
+                    <td className={td}>{p.circuitName}</td>
+                    <td className={td}>{p.from.name ?? t('plan.generatorNode')}</td>
+                    <td className={td}>{p.to.name}</td>
+                    <td className={td}>{formatNumber(p.diameterMm)}</td>
+                    <td className={td}>{formatMeters(p.horizontalM)}</td>
+                    <td className={td}>{formatMeters(p.verticalM)}</td>
+                    <td className={td}>{formatMeters(p.totalM)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {x.processes.map((p) => (
         <ProcessHistory key={p.id} p={p} />

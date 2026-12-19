@@ -4,6 +4,7 @@ import type {
   CreatedInvite,
   DueItem,
   Emitter,
+  Floor,
   Generator,
   HouseDetail,
   HouseExport,
@@ -11,14 +12,17 @@ import type {
   HouseSummary,
   InsulationGrade,
   InvitePreview,
+  Manifold,
   Me,
   NewChange,
   NewInvite,
   NewObservation,
   NewReading,
+  PipeRun,
   ProcessState,
   ProcessSummary,
   Room,
+  RoomStatus,
   Sharing,
 } from '@hb/shared';
 import { applyPending, type PendingEntry } from '@hb/shared';
@@ -44,9 +48,9 @@ export class OfflineError extends Error {
 /** A basement connection that hangs is treated like none at all (D-35). */
 const TIMEOUT_MS = 10_000;
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let res: Response;
   try {
     res = await fetch(path, {
@@ -83,20 +87,41 @@ const CACHEABLE = /^\/(me|houses|due|houses\/[^/]+|processes\/[^/]+)$/;
 async function get<T>(path: string): Promise<T> {
   const cacheable = CACHEABLE.test(path);
   try {
-    const data = await request<T>(`/api/v1${path}`);
+    const data = normalize(await request<T>(`/api/v1${path}`));
     if (cacheable) offline.cache(path, data);
     return data;
   } catch (e) {
     const cached = e instanceof OfflineError && cacheable ? offline.cached<T>(path) : null;
     if (!cached) throw e;
     offline.unreachable(cached.at);
-    return cached.data;
+    return normalize(cached.data);
   }
 }
 const send = <T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) =>
   request<T>(`/api/v1${path}`, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 
-type GeneratorInput = Omit<Generator, 'id'>;
+/** A house cached by an app version before the plan module has no network lists yet. */
+function normalize<T>(data: T): T {
+  const fill = (h: Partial<HouseDetail>) => {
+    h.floors ??= [];
+    h.manifolds ??= [];
+    h.pipeRuns ??= [];
+  };
+  if (data && typeof data === 'object') {
+    const d = data as Partial<HouseDetail> & { house?: Partial<HouseDetail> };
+    if (Array.isArray(d.rooms) && Array.isArray(d.circuits)) fill(d);
+    if (d.house && Array.isArray(d.house.rooms)) fill(d.house);
+  }
+  return data;
+}
+
+/** Plans are larger than JSON: allow a slow upload a minute. */
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+type GeneratorInput = Partial<Omit<Generator, 'id'>> & Pick<Generator, 'type'>;
+type FloorInput = Partial<Omit<Floor, 'id' | 'plan'>> & { label: string };
+type ManifoldInput = Partial<Omit<Manifold, 'id'>> & { name: string };
+type PipeRunInput = Partial<Omit<PipeRun, 'id'>> & { circuitId: string };
 type CircuitInput = Partial<Omit<Circuit, 'id' | 'status' | 'version'>> & { name: string };
 type RoomInput = Partial<Omit<Room, 'id' | 'emitters' | 'undersizedSuspect' | 'undersizedNote'>> & { name: string };
 type EmitterInput = Partial<Omit<Emitter, 'id' | 'roomId' | 'version'>> & Pick<Emitter, 'type'>;
@@ -146,6 +171,27 @@ export const api = {
   addEmitter: (roomId: string, b: EmitterInput) => send<HouseDetail>('POST', `/rooms/${roomId}/emitters`, b),
   updateEmitter: (id: string, b: Partial<EmitterInput>) => send<HouseDetail>('PATCH', `/emitters/${id}`, b),
   deleteEmitter: (id: string) => send<HouseDetail>('DELETE', `/emitters/${id}`),
+
+  // FR-01b: floors with plans, manifolds and pipe runs (owners)
+  addFloor: (houseId: string, b: FloorInput) => send<HouseDetail>('POST', `/houses/${houseId}/floors`, b),
+  updateFloor: (id: string, b: Partial<FloorInput>) => send<HouseDetail>('PATCH', `/floors/${id}`, b),
+  deleteFloor: (id: string) => send<HouseDetail>('DELETE', `/floors/${id}`),
+  uploadPlan: (floorId: string, image: Blob, pdfPage: number | null) =>
+    request<HouseDetail>(
+      `/api/v1/floors/${floorId}/plan${pdfPage ? `?pdfPage=${pdfPage}` : ''}`,
+      { method: 'PUT', body: image, headers: { 'Content-Type': image.type } },
+      UPLOAD_TIMEOUT_MS,
+    ),
+  deletePlan: (floorId: string) => send<HouseDetail>('DELETE', `/floors/${floorId}/plan`),
+  /** Changes with every new upload, so the browser does not show the previous image. */
+  planUrl: (floor: Floor) => `/api/v1/floors/${floor.id}/plan?v=${encodeURIComponent(floor.plan?.uploadedAt ?? '')}`,
+  addManifold: (houseId: string, b: ManifoldInput) => send<HouseDetail>('POST', `/houses/${houseId}/manifolds`, b),
+  updateManifold: (id: string, b: Partial<ManifoldInput>) => send<HouseDetail>('PATCH', `/manifolds/${id}`, b),
+  deleteManifold: (id: string) => send<HouseDetail>('DELETE', `/manifolds/${id}`),
+  addPipeRun: (houseId: string, b: PipeRunInput) => send<HouseDetail>('POST', `/houses/${houseId}/pipe-runs`, b),
+  updatePipeRun: (id: string, b: Partial<PipeRunInput>) => send<HouseDetail>('PATCH', `/pipe-runs/${id}`, b),
+  deletePipeRun: (id: string) => send<HouseDetail>('DELETE', `/pipe-runs/${id}`),
+  roomStatus: (houseId: string) => get<RoomStatus[]>(`/houses/${houseId}/room-status`),
 
   createProcess: (houseId: string, b: { name: string; settlingDays?: number }) =>
     send<ProcessSummary>('POST', `/houses/${houseId}/processes`, b),

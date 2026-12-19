@@ -295,9 +295,12 @@ function balance(
   if (warmRooms.length === 0 && coldRooms.length > 0 && rec.emitterActions.length === 0) {
     const openness = (r: EngineRoom) =>
       Math.max(0, ...emittersOf(r.id).map((e) => (e.setting != null && e.scaleMax ? e.setting / e.scaleMax : 0)));
+    // Equally open valves: the room on the shorter pipe gets more water (spec §2,
+    // "oft kurze Leitung / nahe Unterverteilung"), so it goes first.
+    const length = (r: EngineRoom) => r.supplyLengthM ?? Infinity;
     const candidate = [...perfectRooms]
       .filter((r) => emittersOf(r.id).some((e) => throttleAction(e)))
-      .sort((a, b) => openness(b) - openness(a))[0];
+      .sort((a, b) => openness(b) - openness(a) || length(a) - length(b))[0];
     if (candidate) {
       for (const e of emittersOf(candidate.id)) {
         const a = throttleAction(e);

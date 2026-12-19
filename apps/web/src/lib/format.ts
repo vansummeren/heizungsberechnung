@@ -33,6 +33,12 @@ export function formatNumber(value: number | null | undefined, signed = false): 
   return signed && value > 0 ? `+${s}` : s;
 }
 
+/** Lengths: 12.6 m (one decimal). */
+export function formatMeters(value: number | null | undefined): string {
+  if (value == null || Number.isNaN(value)) return '–';
+  return `${minus(nf(1).format(value))} m`;
+}
+
 const dateTime = new Intl.DateTimeFormat(DEFAULT_LOCALE, { dateStyle: 'short', timeStyle: 'short' });
 const dayTime = new Intl.DateTimeFormat(DEFAULT_LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 

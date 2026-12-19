@@ -60,18 +60,29 @@ export async function requireProcess(
 /** House a topology row belongs to; used to authorise /circuits/:id, /rooms/:id, … */
 export async function houseOf(
   sql: Sql,
-  kind: 'circuit' | 'room' | 'emitter' | 'generator',
+  kind: 'circuit' | 'room' | 'emitter' | 'generator' | 'floor' | 'manifold' | 'pipe_run',
   id: string,
 ): Promise<string> {
-  const rows =
-    kind === 'circuit'
-      ? await sql<{ houseId: string }[]>`SELECT house_id FROM circuits WHERE id = ${id}`
-      : kind === 'room'
-        ? await sql<{ houseId: string }[]>`SELECT house_id FROM rooms WHERE id = ${id}`
-        : kind === 'generator'
-          ? await sql<{ houseId: string }[]>`SELECT house_id FROM heat_generators WHERE id = ${id}`
-          : await sql<{ houseId: string }[]>`
-              SELECT r.house_id FROM heat_emitters e JOIN rooms r ON r.id = e.room_id WHERE e.id = ${id}`;
+  const rows = await (() => {
+    switch (kind) {
+      case 'circuit':
+        return sql<{ houseId: string }[]>`SELECT house_id FROM circuits WHERE id = ${id}`;
+      case 'room':
+        return sql<{ houseId: string }[]>`SELECT house_id FROM rooms WHERE id = ${id}`;
+      case 'generator':
+        return sql<{ houseId: string }[]>`SELECT house_id FROM heat_generators WHERE id = ${id}`;
+      case 'floor':
+        return sql<{ houseId: string }[]>`SELECT house_id FROM floors WHERE id = ${id}`;
+      case 'manifold':
+        return sql<{ houseId: string }[]>`SELECT house_id FROM manifolds WHERE id = ${id}`;
+      case 'pipe_run':
+        return sql<{ houseId: string }[]>`
+          SELECT c.house_id FROM pipe_runs p JOIN circuits c ON c.id = p.circuit_id WHERE p.id = ${id}`;
+      case 'emitter':
+        return sql<{ houseId: string }[]>`
+          SELECT r.house_id FROM heat_emitters e JOIN rooms r ON r.id = e.room_id WHERE e.id = ${id}`;
+    }
+  })();
   if (!rows[0]) throw notFound();
   return rows[0].houseId;
 }

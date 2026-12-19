@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import type { Plugin } from 'vite';
+import type { Plugin, Rolldown } from 'vite';
+
+type OutputBundle = Rolldown.OutputBundle;
+type OutputChunk = Rolldown.OutputChunk;
 
 // D-35: a service worker that keeps the app shell (HTML, scripts, styles, fonts) on the
 // device, so the app opens in a cellar without a connection. Data is not cached here:
@@ -54,12 +57,39 @@ self.addEventListener('fetch', (event) => {
 });
 `;
 
+/**
+ * Files the app shell needs: the entry chunks and everything they import statically,
+ * styles, fonts and other assets. Chunks only reached by import() (plan editor, PDF
+ * reader, 3D view) and their assets are left out: they need the server anyway, and
+ * the core app should not download them (architecture §5.3).
+ */
+export function shellFiles(bundle: OutputBundle): string[] {
+  const chunks = Object.values(bundle).filter((f): f is OutputChunk => f.type === 'chunk');
+  const shell = new Set<string>();
+  const visit = (name: string) => {
+    if (shell.has(name)) return;
+    shell.add(name);
+    const chunk = chunks.find((c) => c.fileName === name);
+    chunk?.imports.forEach(visit);
+  };
+  chunks.filter((c) => c.isEntry).forEach((c) => visit(c.fileName));
+  const lazyAssets = new Set(
+    chunks
+      .filter((c) => !shell.has(c.fileName))
+      .flatMap((c) => [...((c as OutputChunk & { viteMetadata?: { importedAssets: Set<string> } }).viteMetadata?.importedAssets ?? [])]),
+  );
+  return Object.values(bundle)
+    .filter((f) => !f.fileName.endsWith('.map') && f.fileName !== 'index.html')
+    .filter((f) => (f.type === 'chunk' ? shell.has(f.fileName) : !lazyAssets.has(f.fileName)))
+    .map((f) => f.fileName);
+}
+
 export function serviceWorker(): Plugin {
   return {
     name: 'hb-service-worker',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const built = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'index.html');
+      const built = shellFiles(bundle);
       // Files from public/ (copied as they are), e.g. the theme script.
       const publicDir = path.resolve(import.meta.dirname, 'public');
       const fromPublic = readdirSync(publicDir).filter((f) => !f.startsWith('.'));

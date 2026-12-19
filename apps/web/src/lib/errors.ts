@@ -16,12 +16,19 @@ const KNOWN = [
   'last_owner',
   'invite_expired',
   'invite_used_up',
+  'duplicate_label',
+  'unsupported_media_type',
+  'image_size',
+  'invalid_endpoints',
+  'invalid_reference',
+  'plan_missing',
 ] as const;
 
 /** User-facing text for a failed API call. */
 export function errorText(t: TFunction, e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 403) return t('process.error.forbidden');
+    if (e.status === 413) return t('process.error.too_large');
     const code = (KNOWN as readonly string[]).includes(e.code) ? (e.code as (typeof KNOWN)[number]) : null;
     if (code) return t(`process.error.${code}`, { value: String(e.details.currentValue ?? '–') });
     return t('process.error.generic');

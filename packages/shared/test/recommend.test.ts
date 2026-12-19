@@ -266,6 +266,14 @@ describe('phase 5 and FR-06: valve balancing (AC 7)', () => {
     expect(r.hints).toContain('one_room_at_a_time');
   });
 
+  it('with equally open valves, throttles the room on the shorter pipe first (FR-01b)', () => {
+    const input = house({ observations: feedback(3.5, { wohnen: 'perfect', kueche: 'perfect', bad: 'too_cold' }) });
+    input.rooms = input.rooms.map((r) => ({ ...r, supplyLengthM: r.id === 'wohnen' ? 4 : r.id === 'kueche' ? 12 : 20 }));
+    expect(rec(input).emitterActions).toEqual([
+      { emitterId: 'e-wohnen', roomId: 'wohnen', parameter: 'valve_setting', from: 6, to: 5, reason: 'throttle' },
+    ]);
+  });
+
   it('suspects an undersized emitter when the coldest room stays cold after neighbours were throttled', () => {
     const input = house({
       changes: [
