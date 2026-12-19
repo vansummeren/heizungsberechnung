@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import deCH from './locales/de-CH.json';
 import en from './locales/en.json';
+import { CONSTRUCTIONS, MATERIALS } from '@hb/shared';
 import { formatSlope, formatTemp } from '../lib/format';
 
 function keys(obj: object, prefix = ''): string[] {
@@ -24,6 +25,15 @@ describe('locales', () => {
   it('address the user informally ("du") in de-CH', () => {
     // Capitalised Sie/Ihr/Ihnen is the formal address; lower-case "sie"/"ihr" (they/her) stays allowed.
     expect(values(deCH).filter((v) => /\b(Sie|Ihnen|Ihr|Ihre[mnrs]?)\b/.test(v))).toEqual([]);
+  });
+});
+
+describe('envelope catalogue (D-42)', () => {
+  it('has a label for every construction and material of the shared catalogue', () => {
+    for (const loc of [deCH, en]) {
+      expect(Object.keys(loc.envelope.constructionName).sort()).toEqual(CONSTRUCTIONS.map((c) => c.key).sort());
+      expect(Object.keys(loc.envelope.material).sort()).toEqual(Object.keys(MATERIALS).sort());
+    }
   });
 });
 

@@ -87,6 +87,9 @@ export function House() {
           <Link to={`/haus/${h.id}/plan`} className="underline">
             {t('plan.link')}
           </Link>
+          <Link to={`/haus/${h.id}/huelle`} className="underline">
+            {t('envelope.link')}
+          </Link>
           {h.rooms.length > 0 && (
             <Link to={`/haus/${h.id}/3d`} className="underline">
               {t('plan.view3d')}

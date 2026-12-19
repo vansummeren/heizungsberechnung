@@ -12,6 +12,13 @@ const x: HouseExport = {
   floors: [],
   manifolds: [],
   pipeRuns: [],
+  heatLoad: {
+    settings: { designOutdoorC: null, airChangeRate: 0.5, thermalBridgeWM2K: 0.1, tempUnheatedC: 10, tempCellarC: 10, tempGroundC: 10, tempAtticC: null },
+    hWK: 0,
+    zoneW: 0,
+    loadW: null,
+    consumption: null,
+  },
   circuits: [{
     id: 'c1', name: 'Heizkörper', supplyLevel: 'high', slope: 1.2, shift: -3, slopeLabel: null, shiftLabel: null,
     minSupplyTempC: null, status: 'tuning', supplyTempC: [{ outdoorC: -10, supplyC: 56.4 }],
@@ -25,10 +32,11 @@ const x: HouseExport = {
         { name: null, type: 'radiator', valveType: 'standard', setting: 4.5, scaleMax: 6, flowLMin: null },
         { name: 'Handtuch', type: 'radiator', valveType: 'afc', setting: 3, scaleMax: 6, flowLMin: null },
       ],
+      envelope: null,
     },
     { id: 'r2', name: 'Keller', floor: null, circuitId: null, circuitName: null, targetTempC: 18, volumeM3: 40,
       undersizedSuspect: false, undersizedNote: null, lastFeedback: null,
-      supplyLengthM: null, emitters: [] },
+      supplyLengthM: null, emitters: [], envelope: null },
   ],
   processes: [],
 };

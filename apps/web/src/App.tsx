@@ -16,6 +16,10 @@ const Plans = lazy(() =>
   import("./pages/Plans").then((m) => ({ default: m.Plans })),
 );
 const View3D = lazy(() => import("./pages/View3D"));
+// FR-01c (D-42)
+const Envelope = lazy(() =>
+  import("./pages/Envelope").then((m) => ({ default: m.Envelope })),
+);
 
 type SessionState =
   | { kind: "loading" }
@@ -55,6 +59,7 @@ export function App() {
           <Route path="/haus/:id/zusammenfassung" element={<Summary />} />
           <Route path="/haus/:id/plan" element={<Plans />} />
           <Route path="/haus/:id/3d" element={<View3D />} />
+          <Route path="/haus/:id/huelle" element={<Envelope />} />
           <Route path="/abgleich/:pid" element={<Process />} />
           <Route path="/einladung/:token" element={<Invite />} />
           <Route path="*" element={<Home />} />

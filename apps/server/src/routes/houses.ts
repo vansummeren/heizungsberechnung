@@ -69,6 +69,7 @@ const roomFields = z.object({
   floorLabel: optText(60),
   targetTempC: num(10, 30),
   volumeM3: num(0, 10000).nullish(),
+  airChangeRate: num(0, 10).nullish(),
   sortOrder: z.number().int(),
   ...placementFields,
   polygon: z.array(planPoint).min(3).max(200).nullish(),
@@ -336,6 +337,12 @@ export async function houseRoutes(app: FastifyInstance, { sql }: { sql: Sql }): 
     const patch = jsonColumns(sql, b, ['polygon']);
     if (floorLabel !== undefined) patch.floorId = await floorId(sql, houseId, floorLabel);
     if (Object.keys(patch).length > 0) await sql`UPDATE rooms SET ${sql(patch)} WHERE id = ${rid}`;
+    // D-42: walls from an outline edge that no longer exists stay, marked for review.
+    if (b.polygon !== undefined) {
+      await sql`
+        UPDATE room_surfaces SET needs_review = true
+        WHERE room_id = ${rid} AND edge_index IS NOT NULL AND edge_index >= ${b.polygon?.length ?? 0}`;
+    }
     return loadHouse(sql, houseId, role);
   });
 

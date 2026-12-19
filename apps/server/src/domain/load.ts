@@ -2,7 +2,9 @@ import {
   buildProcessState,
   type ChangeRecord,
   type Circuit,
+  type ConsumptionYear,
   type Emitter,
+  type EnergyCarrier,
   type Floor,
   type Generator,
   type HouseDetail,
@@ -14,6 +16,7 @@ import {
   type ProcessState,
   type ProcessSummary,
   type Room,
+  type RoomSurface,
 } from '@hb/shared';
 import type { Sql } from '../db/index.js';
 import { notFound } from '../http.js';
@@ -46,11 +49,14 @@ function toProcessSummary(p: ProcessRow): ProcessSummary {
 }
 
 export async function loadHouse(sql: Sql, houseId: string, role: HouseRole): Promise<HouseDetail> {
-  const [house] = await sql<{ id: string; name: string; insulationGrade: HouseDetail['insulationGrade'] }[]>`
-    SELECT id, name, insulation_grade FROM houses WHERE id = ${houseId} AND archived_at IS NULL`;
-  if (!house) throw notFound();
+  const [row] = await sql<HouseRow[]>`
+    SELECT id, name, insulation_grade, design_outdoor_c, air_change_rate, thermal_bridge_w_m2k,
+           temp_unheated_c, temp_cellar_c, temp_ground_c, temp_attic_c, energy_carrier, heating_value_kwh,
+           heating_efficiency, hot_water_share, full_load_hours
+    FROM houses WHERE id = ${houseId} AND archived_at IS NULL`;
+  if (!row) throw notFound();
 
-  const [generators, circuits, rooms, emitters, processes, floors, manifolds, pipeRuns] = await Promise.all([
+  const [generators, circuits, rooms, emitters, processes, floors, manifolds, pipeRuns, surfaces, years] = await Promise.all([
     sql<Generator[]>`
       SELECT id, type, manufacturer, model, manual_notes, floor_id, pos_x, pos_y FROM heat_generators
       WHERE house_id = ${houseId} ORDER BY id`,
@@ -60,7 +66,7 @@ export async function loadHouse(sql: Sql, houseId: string, role: HouseRole): Pro
       FROM circuits WHERE house_id = ${houseId} ORDER BY sort_order, name`,
     sql<Omit<Room, 'emitters'>[]>`
       SELECT r.id, r.circuit_id, f.label AS floor_label, r.floor_id, r.pos_x, r.pos_y, r.polygon, r.name,
-             r.target_temp_c, r.volume_m3, r.undersized_suspect, r.undersized_note, r.sort_order
+             r.target_temp_c, r.volume_m3, r.air_change_rate, r.undersized_suspect, r.undersized_note, r.sort_order
       FROM rooms r LEFT JOIN floors f ON f.id = r.floor_id
       WHERE r.house_id = ${houseId} ORDER BY f.level NULLS LAST, r.sort_order, r.name`,
     sql<Emitter[]>`
@@ -82,10 +88,20 @@ export async function loadHouse(sql: Sql, houseId: string, role: HouseRole): Pro
              p.diameter_mm, p.estimated_length_m, p.vertical_m, p.floor_id, p.path_geojson
       FROM pipe_runs p JOIN circuits c ON c.id = p.circuit_id
       WHERE c.house_id = ${houseId} ORDER BY c.sort_order, c.name, p.created_at, p.id`,
+    sql<RoomSurface[]>`
+      SELECT s.id, s.room_id, s.kind, s.parent_id, s.edge_index, s.area_m2, s.construction, s.u_value,
+             s.adjacency, s.adjacent_room_id, s.needs_review, s.sort_order
+      FROM room_surfaces s JOIN rooms r ON r.id = s.room_id
+      WHERE r.house_id = ${houseId}
+      ORDER BY s.room_id, s.parent_id NULLS FIRST, s.edge_index NULLS LAST,
+               array_position(ARRAY['wall', 'floor', 'ceiling', 'window', 'door'], s.kind), s.sort_order, s.created_at, s.id`,
+    sql<ConsumptionYear[]>`SELECT year, amount FROM house_consumption WHERE house_id = ${houseId} ORDER BY year`,
   ]);
 
   return {
-    ...house,
+    id: row.id,
+    name: row.name,
+    insulationGrade: row.insulationGrade,
     role,
     generators: [...generators],
     circuits: [...circuits],
@@ -94,7 +110,44 @@ export async function loadHouse(sql: Sql, houseId: string, role: HouseRole): Pro
     floors: floors.map(toFloor),
     manifolds: [...manifolds],
     pipeRuns: pipeRuns.map(({ pathGeojson, ...p }) => ({ ...p, path: pathGeojson?.coordinates ?? null })),
+    surfaces: [...surfaces],
+    envelope: {
+      designOutdoorC: row.designOutdoorC,
+      airChangeRate: row.airChangeRate,
+      thermalBridgeWM2K: row.thermalBridgeWM2k,
+      tempUnheatedC: row.tempUnheatedC,
+      tempCellarC: row.tempCellarC,
+      tempGroundC: row.tempGroundC,
+      tempAtticC: row.tempAtticC,
+    },
+    consumption: {
+      energyCarrier: row.energyCarrier,
+      heatingValueKwh: row.heatingValueKwh,
+      efficiency: row.heatingEfficiency,
+      hotWaterShare: row.hotWaterShare,
+      fullLoadHours: row.fullLoadHours,
+      years: [...years],
+    },
   };
+}
+
+/** Columns of `houses` as postgres.js camel-cases them (w_m2k becomes WM2k). */
+interface HouseRow {
+  id: string;
+  name: string;
+  insulationGrade: HouseDetail['insulationGrade'];
+  designOutdoorC: number | null;
+  airChangeRate: number;
+  thermalBridgeWM2k: number;
+  tempUnheatedC: number;
+  tempCellarC: number;
+  tempGroundC: number;
+  tempAtticC: number | null;
+  energyCarrier: EnergyCarrier | null;
+  heatingValueKwh: number | null;
+  heatingEfficiency: number | null;
+  hotWaterShare: number;
+  fullLoadHours: number;
 }
 
 export interface FloorRow {

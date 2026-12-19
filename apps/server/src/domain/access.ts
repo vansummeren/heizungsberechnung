@@ -60,7 +60,7 @@ export async function requireProcess(
 /** House a topology row belongs to; used to authorise /circuits/:id, /rooms/:id, … */
 export async function houseOf(
   sql: Sql,
-  kind: 'circuit' | 'room' | 'emitter' | 'generator' | 'floor' | 'manifold' | 'pipe_run',
+  kind: 'circuit' | 'room' | 'emitter' | 'generator' | 'floor' | 'manifold' | 'pipe_run' | 'surface',
   id: string,
 ): Promise<string> {
   const rows = await (() => {
@@ -81,6 +81,9 @@ export async function houseOf(
       case 'emitter':
         return sql<{ houseId: string }[]>`
           SELECT r.house_id FROM heat_emitters e JOIN rooms r ON r.id = e.room_id WHERE e.id = ${id}`;
+      case 'surface':
+        return sql<{ houseId: string }[]>`
+          SELECT r.house_id FROM room_surfaces s JOIN rooms r ON r.id = s.room_id WHERE s.id = ${id}`;
     }
   })();
   if (!rows[0]) throw notFound();

@@ -13,6 +13,7 @@ const room = (id: string, p: Partial<Room>): Room => ({
   name: id,
   targetTempC: 20,
   volumeM3: null,
+  airChangeRate: null,
   undersizedSuspect: false,
   undersizedNote: null,
   sortOrder: 0,
@@ -27,6 +28,9 @@ function house(): HouseDetail {
     insulationGrade: null,
     role: 'owner',
     processes: [],
+    surfaces: [],
+    envelope: { designOutdoorC: null, airChangeRate: 0.5, thermalBridgeWM2K: 0.1, tempUnheatedC: 10, tempCellarC: 10, tempGroundC: 10, tempAtticC: null },
+    consumption: { energyCarrier: null, heatingValueKwh: null, efficiency: null, hotWaterShare: 0.15, fullLoadHours: 2000, years: [] },
     circuits: [
       { id: 'c1', generatorId: null, name: 'FBH', supplyLevel: 'low', slope: 0.5, shift: 0, shiftStep: 3, slopeLabel: null, shiftLabel: null, minSupplyTempC: null, status: 'tuning', sortOrder: 0, version: 1 },
     ],
