@@ -239,6 +239,11 @@ describe('manifolds and pipe runs (FR-01b)', () => {
     expect(house.generators[0]).toMatchObject({ floorId: null, posX: null });
     expect(house.pipeRuns.find((p) => p.id === main!.id)).toMatchObject({ floorId: null, path: null });
 
+    // Editing: moving it to another floor drops the old position, as the form sends it
+    house = await ok(await call(owner, 'PATCH', `/manifolds/${m.id}`, { name: 'Verteiler OG', circuitId: null, floorId: null, posX: null, posY: null }));
+    expect(house.manifolds[0]).toMatchObject({ name: 'Verteiler OG', circuitId: null, floorId: null, posX: null, posY: null });
+    expect(house.pipeRuns).toHaveLength(2);
+
     // Removing the manifold removes its pipes
     house = await ok(await call(owner, 'DELETE', `/manifolds/${m.id}`));
     expect(house.manifolds).toEqual([]);

@@ -175,6 +175,28 @@ test('plan, manifolds, pipe lengths and the 3D view', async ({ page }, info) => 
   const lengths = page.getByTestId('lengths');
   await expect(lengths.locator('li', { hasText: 'Wohnen' }).getByText(/^8\.\d m$/)).toBeVisible();
 
+  // A manifold can be edited; on the same floor it keeps its place on the plan
+  const manifoldList = page.getByTestId('manifolds');
+  await manifoldList.getByRole('button', { name: 'Ändern' }).click();
+  await manifoldList.getByLabel('Bezeichnung').fill('Verteiler Bodenheizung');
+  await submit(page, manifoldList.getByRole('button', { name: 'Speichern' }));
+  await expect(manifoldList.getByText('Verteiler Bodenheizung', { exact: true })).toBeVisible();
+  await expect(plan.getByText('Verteiler Bodenheizung')).toBeVisible();
+  await expect(runs.getByText('Wärmeerzeuger → Verteiler Bodenheizung')).toBeVisible();
+
+  // Deleting it warns and names the pipe runs that go with it; cancelled here
+  let warning = '';
+  page.once('dialog', (d) => {
+    warning = d.message();
+    void d.dismiss();
+  });
+  await manifoldList.getByRole('button', { name: 'Löschen' }).click();
+  expect(warning).toContain('Verteiler «Verteiler Bodenheizung» löschen?');
+  expect(warning).toContain('Damit werden auch diese 2 Leitungen gelöscht:');
+  expect(warning).toContain('• Wärmeerzeuger → Verteiler Bodenheizung');
+  expect(warning).toContain('• Verteiler Bodenheizung → Wohnen');
+  await expect(page.getByTestId('pipe-runs').locator('> li')).toHaveCount(2);
+
   // Outline a room
   await page.getByRole('button', { name: 'Raum umranden' }).click();
   await page.getByLabel('Raum', { exact: true }).selectOption({ label: 'Bad' });
