@@ -14,6 +14,7 @@ import {
   type SupplyLevel,
 } from '@hb/shared';
 import { api } from '../lib/api';
+import { runLabel } from '../lib/deleteWarnings';
 import { formatMeters, formatNumber } from '../lib/format';
 import type { Mutation } from '../lib/useHouseMutation';
 import { Button, Field, Input, Notice, Select, cx } from './ui';
@@ -30,18 +31,6 @@ const ROOM = '#1d4ed8';
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 
-/** Label of a pipe run: "Wärmeerzeuger → Verteiler EG". */
-export function runLabel(house: HouseDetail, run: PipeRun, generatorName: string): string {
-  const name = (ref: ReturnType<typeof runFrom>) =>
-    !ref
-      ? '?'
-      : ref.kind === 'generator'
-        ? generatorName
-        : ref.kind === 'manifold'
-          ? (house.manifolds.find((m) => m.id === ref.id)?.name ?? '?')
-          : (house.rooms.find((r) => r.id === ref.id)?.name ?? '?');
-  return `${name(runFrom(run))} → ${name(runTo(run))}`;
-}
 
 interface Props {
   house: HouseDetail;

@@ -181,7 +181,11 @@
     "circuitLocked": "Während der Abgleich läuft, bleibt der Heizkreis eines Raums fest.",
     "noFloor": "Kein Geschoss",
     "newFloor": "Neues Geschoss …",
-    "newFloorLabel": "Name des Geschosses"
+    "newFloorLabel": "Name des Geschosses",
+    "deleteRoomConfirm": "Raum «{{name}}» mit seinen Heizflächen löschen?",
+    "deleteCircuitConfirm": "Heizkreis «{{name}}» löschen?",
+    "deleteCircuitRooms_one": "Der Raum dieses Heizkreises bleibt erhalten, ist danach aber keinem Heizkreis mehr zugeordnet.",
+    "deleteCircuitRooms_other": "Die {{count}} Räume dieses Heizkreises bleiben erhalten, sind danach aber keinem Heizkreis mehr zugeordnet."
   },
   "process": {
     "weather": "Aussentemperatur",
@@ -484,8 +488,8 @@
     "addManifold": "Verteiler hinzufügen",
     "noManifoldsYet": "Noch keine Verteiler.",
     "deleteManifoldConfirm": "Verteiler «{{name}}» löschen?",
-    "deleteManifoldRuns_one": "Damit wird auch diese Leitung gelöscht:",
-    "deleteManifoldRuns_other": "Damit werden auch diese {{count}} Leitungen gelöscht:",
+    "deleteRuns_one": "Damit wird auch diese Leitung gelöscht:",
+    "deleteRuns_other": "Damit werden auch diese {{count}} Leitungen gelöscht:",
     "manifoldMoveHint": "Im anderen Geschoss ist der Verteiler noch nicht auf dem Plan eingezeichnet. Setze ihn danach im Plan neu.",
     "anyCircuit": "Mehrere oder offen",
     "noFloor": "Ohne Geschoss",

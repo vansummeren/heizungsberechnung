@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import {
   circuitLengthRows,
   floorElevations,
@@ -18,7 +17,8 @@ import { ACCEPT, isPdf, openPdf, prepareImage, preparePdfPage, type PdfFile } fr
 import { useHouseMutation, type Mutation } from '../lib/useHouseMutation';
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Input, Notice, Select } from '../components/ui';
-import { PlanEditor, runLabel } from '../components/PlanEditor';
+import { PlanEditor } from '../components/PlanEditor';
+import { deleteManifoldText, runLabel } from '../lib/deleteWarnings';
 import { LevelInput, levelText, parseLevel, useLevelFromLabel } from '../components/FloorLevel';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
@@ -433,16 +433,6 @@ function ManifoldsCard({ house, setHouse, canEdit }: CardProps) {
       <Errors m={m} />
     </Card>
   );
-}
-
-/** Deleting a manifold deletes the pipe runs from and to it (server cascade), so name them. */
-function deleteManifoldText(t: TFunction, house: HouseDetail, manifold: Manifold): string {
-  const runs = house.pipeRuns.filter((p) => p.fromManifoldId === manifold.id || p.toManifoldId === manifold.id);
-  const head = t('plan.deleteManifoldConfirm', { name: manifold.name });
-  if (runs.length === 0) return head;
-  const generatorName = t('plan.generatorNode');
-  const list = runs.map((p) => `• ${runLabel(house, p, generatorName)}`).join('\n');
-  return `${head}\n\n${t('plan.deleteManifoldRuns', { count: runs.length })}\n${list}`;
 }
 
 function ManifoldForm({ house, m, manifold, onDone }: { house: HouseDetail; m: Mutation; manifold?: Manifold; onDone?: () => void }) {

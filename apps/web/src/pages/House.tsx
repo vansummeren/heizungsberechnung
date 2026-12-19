@@ -19,6 +19,7 @@ import {
   type ValveType,
 } from '@hb/shared';
 import { api } from '../lib/api';
+import { deleteCircuitText, deleteRoomText } from '../lib/deleteWarnings';
 import { errorText } from '../lib/errors';
 import { formatDateTime, formatNumber, formatSlope, formatTemp } from '../lib/format';
 import { useResource } from '../lib/useResource';
@@ -470,7 +471,7 @@ function CircuitsCard({ house, setHouse, canEdit }: { house: HouseDetail; setHou
                       <Button variant="secondary" className="min-h-8 px-2" onClick={() => setEditingId(c.id)}>
                         {t('house.change')}
                       </Button>
-                      <Button variant="danger" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteCircuit(c.id))}>
+                      <Button variant="danger" className="min-h-8 px-2" onClick={() => window.confirm(deleteCircuitText(t, house, c)) && void m.run(() => api.deleteCircuit(c.id))}>
                         {t('common.delete')}
                       </Button>
                     </span>
@@ -721,7 +722,7 @@ function RoomRow({ room, house, canEdit, m }: { room: Room; house: HouseDetail; 
                 <Button variant="secondary" className="min-h-8 px-2" aria-label={`${t('house.change')}: ${room.name}`} onClick={() => setEditing(true)}>
                   {t('house.change')}
                 </Button>
-                <Button variant="danger" className="min-h-8 px-2" onClick={() => void m.run(() => api.deleteRoom(room.id))}>
+                <Button variant="danger" className="min-h-8 px-2" onClick={() => window.confirm(deleteRoomText(t, house, room)) && void m.run(() => api.deleteRoom(room.id))}>
                   {t('common.delete')}
                 </Button>
               </>
