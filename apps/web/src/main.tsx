@@ -4,11 +4,13 @@ import { BrowserRouter } from 'react-router';
 import './i18n';
 import './index.css';
 import { App } from './App';
+import { Snow } from './components/Snow';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <App />
+      <Snow />
     </BrowserRouter>
   </StrictMode>,
 );

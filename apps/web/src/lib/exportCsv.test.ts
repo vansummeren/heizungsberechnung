@@ -3,6 +3,8 @@ import type { HouseExport } from '@hb/shared';
 import i18n from '../i18n';
 import { fileName, roomsCsv } from './exportCsv';
 
+await i18n.changeLanguage('de-CH');
+
 const x: HouseExport = {
   format: 'heizungsabgleich-export',
   version: 1,

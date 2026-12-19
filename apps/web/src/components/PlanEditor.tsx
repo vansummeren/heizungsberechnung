@@ -18,6 +18,7 @@ import { runLabel } from '../lib/deleteWarnings';
 import { formatMeters, formatNumber } from '../lib/format';
 import type { Mutation } from '../lib/useHouseMutation';
 import { Button, Field, Input, Notice, Select, cx } from './ui';
+import { HelpTextLink } from './HelpLink';
 
 export type Tool = 'view' | 'scale' | 'generator' | 'manifold' | 'marker' | 'outline' | 'pipe';
 const TOOLS: Tool[] = ['view', 'scale', 'generator', 'manifold', 'marker', 'outline', 'pipe'];
@@ -226,7 +227,15 @@ export function PlanEditor({ house, floor, canEdit, m }: Props) {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
-        <span className="num">{scale ? t('plan.scaleValue', { px: formatNumber(Math.round(scale * 10) / 10) }) : t('plan.notCalibrated')}</span>
+        <span className="num">
+          {scale ? (
+            t('plan.scaleValue', { px: formatNumber(Math.round(scale * 10) / 10) })
+          ) : (
+            <>
+              {t('plan.notCalibrated')} <HelpTextLink to="scale" />
+            </>
+          )}
+        </span>
         <span className="flex items-center gap-1">
           {t('plan.zoom')}
           {ZOOMS.map((z) => (

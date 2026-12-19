@@ -34,6 +34,16 @@ export function Logo({ className }: { className?: string }) {
 }
 
 const ART = {
+  // The manual (D-44): an open book with a question mark
+  help: (
+    <>
+      <path d="M8 15 C16 12 25 13 32 18 C39 13 48 12 56 15 V50 C48 47 39 48 32 53 C25 48 16 47 8 50 Z" />
+      <path d="M32 18 V53" />
+      <path d="M41 27 a4 4 0 1 1 5.5 3.7 c-1 .4 -1.5 1.1 -1.5 2.1 V34" />
+      <path d="M45 39 V39.2" strokeWidth={2.4} />
+      <path d="M15 24 H25 M15 30 H25 M15 36 H23" />
+    </>
+  ),
   house: (
     <>
       <path d="M9 30 L32 11 L55 30" />
@@ -116,6 +126,39 @@ const ICONS = {
     </>
   ),
   too_warm: <path d="M12 3 C12 7 6.5 9 6.5 14.5 a5.5 5.5 0 0 0 11 0 c0 -2.5 -1.5 -4.5 -3 -5.5 c0 2 -1 3 -2.2 3.3 C13.3 9 13 6 12 3 Z" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5 a2.5 2.5 0 1 1 3.6 2.25 c-.7 .35 -1.1 .9 -1.1 1.6 V14" />
+      <path d="M12 17.25 V17.35" strokeWidth={2.2} />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.5 l1.6 2.6 l3 -.9 l.6 3 l2.9 1.1 l-1.3 2.7 l1.3 2.7 l-2.9 1.1 l-.6 3 l-3 -.9 l-1.6 2.6 l-1.6 -2.6 l-3 .9 l-.6 -3 l-2.9 -1.1 l1.3 -2.7 l-1.3 -2.7 l2.9 -1.1 l.6 -3 l3 .9 Z" />
+    </>
+  ),
+  system: <path d="M4 5h16v11H4zM9 20h6M12 16v4" />,
+  light: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4" />
+    </>
+  ),
+  dark: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />,
+  christmas: (
+    <>
+      <path d="M12 4.5 L7.5 10.5 H10 L6 15.5 H9 L5 20 H19 L15 15.5 H18 L14 10.5 H16.5 Z" />
+      <path d="M12 20 V22.5 M12 1.5 V2.5" />
+    </>
+  ),
+  language: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12 H21 M12 3 c-3 3.2 -3 14.8 0 18 M12 3 c3 3.2 3 14.8 0 18" />
+    </>
+  ),
   offline: (
     <>
       <path d="M8 18.5 H17 a3.5 3.5 0 0 0 .5 -7 a5 5 0 0 0 -9.5 -1 a4 4 0 0 0 0 8 Z" />
@@ -135,11 +178,12 @@ export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; classNam
 }
 
 /** Page title with the area's motif. */
-export function PageTitle({ art, children }: { art: ArtName; children: ReactNode }) {
+export function PageTitle({ art, children, after }: { art: ArtName; children: ReactNode; after?: ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <Art name={art} className="h-11 w-11" />
       <h1 className="min-w-0 text-2xl font-semibold tracking-tight">{children}</h1>
+      {after}
     </div>
   );
 }

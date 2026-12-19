@@ -9,6 +9,7 @@ import { useResource } from '../lib/useResource';
 import { Button, Notice } from '../components/ui';
 import { Scene3D, UNDERSIZED_COLOUR } from '../components/Scene3D';
 import { PageTitle } from '../components/graphics';
+import { HelpLink } from '../components/HelpLink';
 
 const TONE_CLASS: Record<RoomTone, string> = {
   too_cold: 'bg-cold',
@@ -78,7 +79,7 @@ function View({ house, statuses }: { house: HouseDetail; statuses: RoomStatus[] 
           ← {t('plan.title')}
         </Link>
         <div className="mt-1">
-          <PageTitle art="view3d">{t('view3d.title')}</PageTitle>
+          <PageTitle art="view3d" after={<HelpLink to="view3d" />}>{t('view3d.title')}</PageTitle>
         </div>
         <p className="text-ink-muted">{t('view3d.intro')}</p>
       </div>

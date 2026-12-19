@@ -18,6 +18,7 @@ import { formatDayTime, formatNumber, formatSlope, formatTemp } from '../lib/for
 import { useResource } from '../lib/useResource';
 import { Badge, Button, Card, Explain, Field, Input, Notice, cx } from '../components/ui';
 import { Icon, PageTitle } from '../components/graphics';
+import { HelpLink, HelpTextLink } from '../components/HelpLink';
 
 type Rec = ProcessState['evaluation']['circuits'][number];
 type Gate = ProcessState['evaluation']['gate'];
@@ -73,7 +74,7 @@ export function Process() {
           ← {house.name}
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
-          <PageTitle art="process">{p.name}</PageTitle>
+          <PageTitle art="process" after={<HelpLink to="process" />}>{p.name}</PageTitle>
           <Badge tone={active ? 'perfect' : 'neutral'}>{t(`enums.processStatus.${p.status}`)}</Badge>
         </div>
       </div>
@@ -96,7 +97,9 @@ export function Process() {
 
       {p.status === 'setup' && (
         <Card title={t('process.checklistTitle')}>
-          <p className="mb-3">{t('process.checklistText')}</p>
+          <p className="mb-3">
+            {t('process.checklistText')} <HelpTextLink to="thermostats" />
+          </p>
           {canEdit && (
             <Button variant="primary" disabled={busy} onClick={() => void run(() => api.thermostatsOpened(p.id))}>
               {t('process.checklistConfirm')}
@@ -164,7 +167,8 @@ function WeatherCard({ ctx, gate }: { ctx: Ctx; gate: Gate }) {
         <p className="-mt-2 mb-3 text-xs text-ink-muted">{t('process.recordedAt', { time: formatDayTime(gate.latest.recordedAt) })}</p>
       )}
       <Notice tone={GATE_TONE[gate.level]}>
-        <strong>{t(`process.gate.${gate.level}.title`)}</strong> {t(`process.gate.${gate.level}.text`)}
+        <strong>{t(`process.gate.${gate.level}.title`)}</strong> {t(`process.gate.${gate.level}.text`)}{' '}
+        <HelpTextLink to="weather" />
       </Notice>
       {gate.latest && !gate.steady && <p className="mt-2 text-sm text-ink-muted">{t('process.notSteady')}</p>}
       {ctx.canEdit && (
@@ -193,6 +197,10 @@ function CircuitCard({ ctx, circuit: c, rec, gate }: { ctx: Ctx; circuit: Circui
   const roomName = (id: string) => s.house.rooms.find((r) => r.id === id)?.name ?? '?';
   const shiftName = c.shiftLabel ?? t('terms.shift');
   const slopeName = c.slopeLabel ?? t('terms.slope');
+  // In a sentence: "die Parallelverschiebung", or the controller's own word in quotes
+  // («Niveau»), whose grammatical gender the app cannot know.
+  const shiftObject = c.shiftLabel ? t('terms.quoted', { name: c.shiftLabel }) : t('terms.shiftObject');
+  const slopeObject = c.slopeLabel ? t('terms.quoted', { name: c.slopeLabel }) : t('terms.slopeObject');
   const needsOverride = gate.level === 'warning';
   const canApply = ctx.canEdit && ctx.active && (!needsOverride || override);
   const outdoor = gate.latest?.tempC;
@@ -226,11 +234,16 @@ function CircuitCard({ ctx, circuit: c, rec, gate }: { ctx: Ctx; circuit: Circui
 
       {rec && (
         <div className="mt-4 space-y-3 border-t border-hairline pt-4">
-          <h3 className="text-xs font-medium uppercase tracking-wide text-ink-muted">{t('process.recommendation')}</h3>
+          <h3 className="flex items-baseline justify-between gap-2 text-xs font-medium uppercase tracking-wide text-ink-muted">
+            {t('process.recommendation')}
+            <span className="normal-case tracking-normal">
+              <HelpTextLink to="recommendation" />
+            </span>
+          </h3>
           <p className="font-medium">
             {t(`process.rec.${rec.kind}`, {
-              shift: shiftName,
-              slope: slopeName,
+              shift: shiftObject,
+              slope: slopeObject,
               date: rec.waitUntil ? formatDayTime(rec.waitUntil) : '',
               rooms: rec.missingRoomIds.map(roomName).join(', '),
             })}
@@ -308,7 +321,9 @@ function CircuitCard({ ctx, circuit: c, rec, gate }: { ctx: Ctx; circuit: Circui
           {rec.undersizedRoomIds.length > 0 && (
             <Notice tone="cold">
               <p>{t('process.undersized', { rooms: rec.undersizedRoomIds.map(roomName).join(', ') })}</p>
-              <p className="mt-1">{t('process.undersizedChoice')}</p>
+              <p className="mt-1">
+                {t('process.undersizedChoice')} <HelpTextLink to="undersized" />
+              </p>
               {ctx.canEdit && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {rec.undersizedRoomIds.map((id) => {
@@ -619,7 +634,9 @@ function RefusedCard({ ctx, refused }: { ctx: Ctx; refused: QueuedEntry[] }) {
 
   return (
     <Card title={t('offline.refusedTitle')}>
-      <p className="mb-3 text-sm text-ink-muted">{t('offline.refusedText')}</p>
+      <p className="mb-3 text-sm text-ink-muted">
+        {t('offline.refusedText')} <HelpTextLink to="offline" />
+      </p>
       <ul className="divide-y divide-hairline">
         {refused.map((q) => (
           <li key={q.entry.body.id} className="space-y-2 py-3">

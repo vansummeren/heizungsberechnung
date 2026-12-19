@@ -1,15 +1,19 @@
-import { DEFAULT_LOCALE } from '../i18n';
+import { formatLocale } from '../i18n';
 
-const cache = new Map<string, Intl.NumberFormat>();
-function nf(digits: number): Intl.NumberFormat {
-  const key = `${DEFAULT_LOCALE}:${digits}`;
+// Formats follow the current language (D-45); one formatter per locale and pattern.
+const cache = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(name: string, make: (locale: string) => T): T {
+  const locale = formatLocale();
+  const key = `${locale}:${name}`;
   let f = cache.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(DEFAULT_LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    f = make(locale);
     cache.set(key, f);
   }
-  return f;
+  return f as T;
 }
+const nf = (digits: number) =>
+  cached(`n${digits}`, (l) => new Intl.NumberFormat(l, { minimumFractionDigits: digits, maximumFractionDigits: digits }));
 
 const minus = (s: string) => s.replace('-', '−');
 
@@ -39,21 +43,22 @@ export function formatMeters(value: number | null | undefined): string {
   return `${minus(nf(1).format(value))} m`;
 }
 
-const dateTime = new Intl.DateTimeFormat(DEFAULT_LOCALE, { dateStyle: 'short', timeStyle: 'short' });
-const dayTime = new Intl.DateTimeFormat(DEFAULT_LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const dateTime = () => cached('dt', (l) => new Intl.DateTimeFormat(l, { dateStyle: 'short', timeStyle: 'short' }));
+const dayTime = () =>
+  cached('day', (l) => new Intl.DateTimeFormat(l, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }));
 
 export function formatDateTime(iso: string | null | undefined): string {
-  return iso ? dateTime.format(new Date(iso)) : '–';
+  return iso ? dateTime().format(new Date(iso)) : '–';
 }
 
 export function formatDayTime(iso: string | null | undefined): string {
-  return iso ? dayTime.format(new Date(iso)) : '–';
+  return iso ? dayTime().format(new Date(iso)) : '–';
 }
 
-const dateOnly = new Intl.DateTimeFormat(DEFAULT_LOCALE, { dateStyle: 'short' });
+const dateOnly = () => cached('d', (l) => new Intl.DateTimeFormat(l, { dateStyle: 'short' }));
 
 export function formatDate(iso: string | null | undefined): string {
-  return iso ? dateOnly.format(new Date(iso)) : '–';
+  return iso ? dateOnly().format(new Date(iso)) : '–';
 }
 
 /** Fixed decimals, e.g. U-values (1.75) or the air change rate (0.50). */

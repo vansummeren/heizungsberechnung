@@ -29,6 +29,7 @@ import { SharingCard } from '../components/SharingCard';
 import { LevelInput, levelText, parseLevel, useLevelFromLabel } from '../components/FloorLevel';
 import { Art, PageTitle, type ArtName } from '../components/graphics';
 import { EditToggle } from '../components/EditToggle';
+import { HelpLink } from '../components/HelpLink';
 
 const toNum = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 const str = (n: number | null | undefined): string => (n == null ? '' : String(n));
@@ -74,7 +75,7 @@ export function House() {
           ← {t('common.back')}
         </Link>
         <div className="mt-1 flex items-start justify-between gap-3">
-          <PageTitle art="house">{h.name}</PageTitle>
+          <PageTitle art="house" after={<HelpLink to="start" />}>{h.name}</PageTitle>
           {isOwner && (
             <EditToggle editing={canEdit} onToggle={toggleEdit} />
           )}

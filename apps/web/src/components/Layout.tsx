@@ -5,8 +5,8 @@ import { api } from '../lib/api';
 import { offline } from '../lib/offline';
 import { AppVersion } from './AppVersion';
 import { OfflineBanner } from './OfflineBanner';
-import { ThemeSwitch } from './ThemeSwitch';
-import { Logo } from './graphics';
+import { SettingsMenu } from './SettingsMenu';
+import { Icon, Logo } from './graphics';
 import { Link } from 'react-router';
 
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
@@ -26,11 +26,19 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
           <Link to="/" aria-label={t('app.name')} className="flex min-h-11 items-center gap-2 font-semibold tracking-tight">
             <Logo className="h-7 w-7" />
-            {/* Phones: the logo alone, so theme switch and logout keep their room */}
+            {/* Phones: the logo alone, so help, settings and logout keep their room */}
             <span className="hidden sm:inline">{t('app.name')}</span>
           </Link>
-          <div className="flex items-center gap-3 text-sm">
-            <ThemeSwitch />
+          <div className="flex items-center gap-2 text-sm sm:gap-3">
+            <Link
+              to="/hilfe"
+              aria-label={t('help.title')}
+              title={t('help.title')}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-hairline hover:bg-surface-raised"
+            >
+              <Icon name="help" className="h-5 w-5" />
+            </Link>
+            <SettingsMenu />
             <span className="hidden text-ink-muted sm:inline" title={t('auth.loggedInAs', { name })}>
               {name}
             </span>

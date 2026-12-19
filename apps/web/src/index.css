@@ -72,8 +72,46 @@
   color-scheme: dark;
 }
 
+:root[data-theme='christmas'] {
+  /* D-45: a dark fir-green palette with warm white text, gold and berry red. Same
+     semantic roles as the other palettes; the contrast test covers it too. */
+  --surface: #0c1d15;
+  --surface-raised: #13291e;
+  --ink: #fbf6ea;
+  --ink-muted: #b7c5b5;
+  --hairline: #26422f;
+  --cold: #8cc4ff;
+  --perfect: #86e3a6;
+  --warm: #ffa56e;
+  --gate: #f4c75a;
+  --supply-low: #63d8c6;
+  --supply-high: #ff8a8a;
+  color-scheme: dark;
+}
+
 html {
   font-feature-settings: 'cv11', 'ss01';
+}
+
+/* D-44: screenshots in the manual come in both themes; show the one that matches. */
+.shot-dark {
+  display: none !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .shot-light {
+    display: none !important;
+  }
+  :root:not([data-theme='light']) .shot-dark {
+    display: block !important;
+  }
+}
+:root[data-theme='dark'] .shot-light,
+:root[data-theme='christmas'] .shot-light {
+  display: none !important;
+}
+:root[data-theme='dark'] .shot-dark,
+:root[data-theme='christmas'] .shot-dark {
+  display: block !important;
 }
 
 body {
@@ -103,4 +141,24 @@ body {
 /* D-43: line graphics keep 1.5 px strokes at every size. */
 .gfx * {
   vector-effect: non-scaling-stroke;
+}
+
+/* D-45: snowfall of the Christmas theme (components/Snow.tsx). */
+.snowflake {
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes snowfall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--drift), 105vh, 0) rotate(180deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
 }

@@ -90,7 +90,7 @@
     },
     "circuitStatus": {
       "locked": "Gesperrt",
-      "tuning": "In Justage",
+      "tuning": "Wird eingestellt",
       "balanced": "Abgeglichen"
     },
     "reason": {
@@ -116,8 +116,11 @@
     "slopeSynonyms": "auch Neigung oder Steilheit",
     "shift": "Parallelverschiebung",
     "shiftSynonyms": "auch Niveau oder Höhe",
+    "shiftObject": "die Parallelverschiebung",
+    "slopeObject": "die Steigung",
+    "quoted": "«{{name}}»",
     "slopeHelp": "Bestimmt, wie stark die Vorlauftemperatur bei sinkender Aussentemperatur steigt. Bodenheizung flach (0.3–0.8), Heizkörper steiler (1.0–1.6).",
-    "shiftHelp": "Verschiebt die ganze Heizkurve gleichmässig nach oben oder unten. Hauptstellhebel bei Aussentemperaturen um 4 °C.",
+    "shiftHelp": "Verschiebt die ganze Heizkurve gleichmässig nach oben oder unten. Der wichtigste Stellhebel bei Aussentemperaturen um 4 °C.",
     "afcHelp": "AFC-Ventile regeln den Durchfluss selbsttätig. Die Leitungslänge ist dann zweitrangig, solange der Rohrquerschnitt ausreicht.",
     "terminologyNotice": "Heizungsregler verwenden unterschiedliche Begriffe für dieselbe Funktion: Die Steigung heisst auch Neigung oder Steilheit, die Parallelverschiebung auch Niveau oder Höhe, die Heizkurve auch Heizkennlinie. Halte die Bedienungsanleitung deines Wärmeerzeugers bereit."
   },
@@ -139,7 +142,7 @@
     "supplyLevel": "Vorlauftemperatur",
     "slope": "Steigung",
     "shift": "Parallelverschiebung",
-    "shiftStep": "Schrittweite Absenkung",
+    "shiftStep": "Schrittweite beim Absenken",
     "slopeLabel": "Bezeichnung im Regler für Steigung",
     "shiftLabel": "Bezeichnung im Regler für Parallelverschiebung",
     "suggestedSlope": "Empfohlener Startwert: {{value}}",
@@ -176,9 +179,9 @@
     "change": "Ändern",
     "minSupplyTemp": "Minimale Vorlauftemperatur",
     "minSupplyTempHint": "am Regler abgelesen, optional",
-    "curveLocked": "Während der Abgleich läuft, änderst du Steigung und Niveau über den Abgleich.",
-    "valveLocked": "Während der Abgleich läuft, änderst du Voreinstellung und Durchfluss über den Abgleich.",
-    "circuitLocked": "Während der Abgleich läuft, bleibt der Heizkreis eines Raums fest.",
+    "curveLocked": "Solange der Abgleich läuft, änderst du Steigung und Parallelverschiebung im Abgleich.",
+    "valveLocked": "Solange der Abgleich läuft, änderst du Voreinstellung und Durchfluss im Abgleich.",
+    "circuitLocked": "Solange der Abgleich läuft, lässt sich der Heizkreis eines Raums nicht ändern.",
     "noFloor": "Kein Geschoss",
     "newFloor": "Neues Geschoss …",
     "newFloorLabel": "Name des Geschosses",
@@ -201,11 +204,11 @@
       },
       "blocked": {
         "title": "Zu warm für den Abgleich",
-        "text": "Ab 12 °C verfälschen Sonne und Wind das Ergebnis. Warte auf konstante Temperaturen um 4 °C oder kälter."
+        "text": "Ab 12 °C verfälschen Sonne und Wind das Ergebnis. Warte auf gleichmässige Temperaturen um 4 °C oder kälter."
       },
       "warning": {
         "title": "Grenzbereich",
-        "text": "Zwischen 5 und 11 °C sind die Ergebnisse unsicher. Änderungen nur mit ausdrücklicher Bestätigung."
+        "text": "Zwischen 5 und 11 °C sind die Ergebnisse unsicher. Änderungen gehen nur mit ausdrücklicher Bestätigung."
       },
       "released": {
         "title": "Freigegeben",
@@ -216,7 +219,7 @@
         "text": "Jetzt lässt sich beurteilen, ob die Heizkurve zu steil oder zu flach ist."
       }
     },
-    "notSteady": "Noch nicht über einen Tag konstant. Erfasse in 24 Stunden erneut einen Wert.",
+    "notSteady": "Die Temperatur ist noch nicht über einen Tag stabil. Erfasse in 24 Stunden nochmals einen Wert.",
     "checklistTitle": "Vorbereitung: Thermostate öffnen",
     "checklistText": "Dreh alle Thermostatköpfe voll auf (Stufe 5) oder schraub sie ab. Kein Ventil darf die Heizleistung begrenzen, sonst ist jede Rückmeldung verfälscht.",
     "checklistConfirm": "Alle Thermostate sind offen – Abgleich starten",
@@ -229,28 +232,28 @@
       "open_thermostats": "Zuerst alle Thermostatköpfe voll öffnen.",
       "wait": "Einschwingen bis {{date}}. Rückmeldungen zählen erst danach.",
       "need_feedback": "Rückmeldung fehlt für: {{rooms}}.",
-      "lower_shift": "Alle Räume sind warm genug. Senk die {{shift}} um einen Schritt ab.",
+      "lower_shift": "Alle Räume sind warm genug. Senk {{shift}} um einen Schritt ab.",
       "lower_shift_detail": "Bewusst übertreiben: Erst wenn es spürbar zu kühl wird, ist das untere Limit gefunden.",
       "limit_found": "Unteres Limit gefunden: Die Räume sind zu kühl geworden. Stell wieder einen höheren Wert ein.",
-      "raise_shift": "Die Räume sind insgesamt zu kalt. Heb die {{shift}} um einen Schritt an.",
+      "raise_shift": "Die Räume sind insgesamt zu kalt. Heb {{shift}} um einen Schritt an.",
       "shift_done": "Das untere Limit ist gefunden. Die Steigung lässt sich erst an einem sehr kalten Tag (um −10 °C) prüfen – das ist optional.",
-      "slope_down": "Bei dieser Kälte wird es zu warm: Die Heizkurve ist zu steil. Reduzier die {{slope}}.",
-      "slope_up": "Bei dieser Kälte wird es nicht mehr warm genug: Die Heizkurve ist zu flach. Erhöh die {{slope}}.",
+      "slope_down": "Bei dieser Kälte wird es zu warm: Die Heizkurve ist zu steil. Reduzier {{slope}}.",
+      "slope_up": "Bei dieser Kälte wird es nicht mehr warm genug: Die Heizkurve ist zu flach. Erhöh {{slope}}.",
       "balance": "Gemischtes Bild: Jetzt sind die Ventile der einzelnen Räume dran (hydraulischer Abgleich).",
       "balanced": "Alle Räume dieses Heizkreises sind perfekt temperiert."
     },
     "alternative": "Alternativ {{value}}",
     "hint": {
-      "no_hydraulic_balance": "Alle Ventile stehen auf dem Maximalwert: Ein hydraulischer Abgleich wurde nie gemacht.",
+      "no_hydraulic_balance": "Alle Ventile stehen auf dem Maximalwert: Ein hydraulischer Abgleich wurde wohl nie gemacht.",
       "readjust_shift_after_slope": "Nach einer Änderung der Steigung kann eine kleine Korrektur der Parallelverschiebung nötig sein.",
       "one_room_at_a_time": "Immer nur einen Raum eindrosseln und die Wirkung abwarten.",
       "afc_cross_section": "Bei AFC-Ventilen ist die Leitungslänge zweitrangig – entscheidend ist ein ausreichender Rohrquerschnitt.",
       "valve_setting_unknown": "Bei einigen Ventilen fehlt die Voreinstellung. Lies sie unter dem abgeschraubten Thermostatkopf ab.",
       "weather_override_needed": "Grenzbereich 5–11 °C: Übernehmen nur mit Bestätigung.",
-      "weather_not_steady": "Die Aussentemperatur ist noch nicht über einen Tag konstant."
+      "weather_not_steady": "Die Aussentemperatur ist noch nicht über einen Tag stabil."
     },
     "throttle": "{{room}}: {{parameter}} {{from}} → {{to}}",
-    "undersized": "{{rooms}}: bleibt trotz voll geöffnetem Ventil zu kalt. Heizkörper oder Rohrquerschnitt sind vermutlich zu klein.",
+    "undersized": "Trotz voll geöffnetem Ventil zu kalt: {{rooms}}. Heizkörper oder Rohrquerschnitt sind vermutlich zu klein.",
     "undersizedChoice": "Du hast die Wahl: Vorlauf leicht anheben (und übrige Räume weiter eindrosseln) oder den Raum für einen späteren Austausch vormerken.",
     "markUndersized": "Für Austausch vormerken",
     "undersizedMarked": "Für Austausch vorgemerkt",
@@ -263,7 +266,7 @@
     "newValue": "Neuer Wert",
     "note": "Notiz",
     "rooms": "Raumrückmeldung",
-    "roomsHint": "Wie fühlt sich der Raum an? Bei voll offenen Thermostaten.",
+    "roomsHint": "Wie fühlt sich jeder Raum an, mit voll offenen Thermostaten?",
     "valvesOpen": "Thermostate voll offen",
     "lastFeedback": "zuletzt {{feedback}}, {{time}}",
     "measured": "gemessen",
@@ -278,7 +281,7 @@
     "completeReady": "Alle Räume erreichen bei voll offenen Ventilen ihre Zieltemperatur.",
     "complete": "Abgleich abschliessen",
     "completedTitle": "Abgleich abgeschlossen",
-    "completedText": "Montier jetzt die Thermostatköpfe wieder und stell den gewünschten Sollwert ein. Die Thermostate regeln ab jetzt nur noch Fremdwärme ab (Sonne, Backofen); eine Regeldifferenz von 1 bis 2 K ist normal.",
+    "completedText": "Montier jetzt die Thermostatköpfe wieder und stell den gewünschten Sollwert ein. Die Thermostate regeln ab jetzt nur noch Fremdwärme ab (Sonne, Backofen); Schwankungen von 1 bis 2 Grad sind normal.",
     "error": {
       "weather_gate": "Die Witterung lässt diese Änderung im Moment nicht zu.",
       "conflict": "Der Wert wurde inzwischen geändert (aktuell {{value}}). Lade die Seite bitte neu.",
@@ -296,7 +299,7 @@
       "invite_expired": "Diese Einladung ist abgelaufen. Bitte um einen neuen Link.",
       "invite_used_up": "Diese Einladung wurde bereits verwendet. Bitte um einen neuen Link.",
       "duplicate_label": "Diese Bezeichnung gibt es schon.",
-      "unsupported_media_type": "Dieses Dateiformat geht nicht. Verwende PNG, JPEG, WebP oder PDF.",
+      "unsupported_media_type": "Dieses Dateiformat wird nicht unterstützt. Verwende PNG, JPEG, WebP oder PDF.",
       "image_size": "Das Bild ist zu klein oder zu gross.",
       "invalid_endpoints": "Eine Leitung braucht genau einen Anfang und ein Ende, und ein Verteiler kann nicht zu sich selbst führen.",
       "invalid_reference": "Ein gewählter Eintrag gehört nicht zu diesem Haus.",
@@ -312,7 +315,12 @@
     "label": "Darstellung",
     "system": "Wie System",
     "light": "Hell",
-    "dark": "Dunkel"
+    "dark": "Dunkel",
+    "christmas": "Weihnachten"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache"
   },
   "due": {
     "title": "Anstehend",
@@ -427,7 +435,7 @@
       "lastFeedbackAt": "Rückmeldung am",
       "slope": "Steigung",
       "shift": "Parallelverschiebung",
-      "supplyAtDesign": "Vorlauf bei -10 °C (geschätzt)",
+      "supplyAtDesign": "Vorlauf bei −10 °C (geschätzt)",
       "pipeLength": "Leitungslänge ab Wärmeerzeuger (m)"
     },
     "heatLoadBasis": "Grundlage: θe {{design}}, Luftwechsel {{airChange}} 1/h, Wärmebrückenzuschlag {{bridge}} W/m²K. Abschätzung ohne Sonne und innere Wärmequellen, keine Heizlastberechnung nach SIA 384/2 oder EN 12831.",
@@ -439,7 +447,7 @@
     "intro": "Optional: Grundrisse hochladen, Wärmeerzeuger, Verteiler und Räume einzeichnen und Leitungen nachziehen. Daraus schätzt die App die Leitungslängen. Für den Abgleich selbst brauchst du das nicht.",
     "view3d": "3D-Ansicht",
     "floors": "Geschosse",
-    "floorsHint": "Das Stockwerk bestimmt die Reihenfolge: Erdgeschoss 0, darüber 1, 2 usw., darunter −1, −2 usw. «Boden auf» ist freiwillig: Leer ergibt er sich aus dem Stockwerk und den Raumhöhen (sonst 2.5 m) plus 0.3 m Decke. Daraus ergeben sich die Steigleitungen zwischen den Geschossen.",
+    "floorsHint": "Das Stockwerk bestimmt die Reihenfolge: Erdgeschoss 0, darüber 1, 2 usw., darunter −1, −2 usw. «Boden auf» ist freiwillig: Bleibt das Feld leer, rechnet die App die Höhe aus Stockwerk und Raumhöhen (ohne Angabe 2.5 m), plus 0.3 m je Decke. Daraus ergeben sich die Steigleitungen zwischen den Geschossen.",
     "floorLabel": "Bezeichnung",
     "elevation": "Boden auf (m)",
     "height": "Raumhöhe (m)",
@@ -481,7 +489,7 @@
     "noManifolds": "Lege zuerst unten einen Verteiler an.",
     "markerHelp": "Wähle den Raum und tippe auf die Stelle, an der die Leitung ihn erreicht, z. B. beim Heizkörper.",
     "outlineHelp": "Wähle den Raum und tippe nacheinander auf seine Ecken.",
-    "pipeHelp": "Wähle die Leitung. Liegt ihr Ausgangspunkt auf diesem Plan, beginnt die Linie dort. Tippe die Knicke an und schliesse ab; das Ziel wird angehängt, wenn es auf diesem Plan liegt.",
+    "pipeHelp": "Wähle die Leitung, tippe ihre Knickpunkte an und dann auf «Abschliessen». Liegen Anfang oder Ziel auf diesem Plan, verbindet die App die Linie selbst damit.",
     "noPipeRuns": "Lege zuerst unten eine Leitung an.",
     "room": "Raum",
     "manifold": "Verteiler",
@@ -502,7 +510,7 @@
     "deleteManifoldConfirm": "Verteiler «{{name}}» löschen?",
     "deleteRuns_one": "Damit wird auch diese Leitung gelöscht:",
     "deleteRuns_other": "Damit werden auch diese {{count}} Leitungen gelöscht:",
-    "manifoldMoveHint": "Im anderen Geschoss ist der Verteiler noch nicht auf dem Plan eingezeichnet. Setze ihn danach im Plan neu.",
+    "manifoldMoveHint": "Auf dem Plan des neuen Geschosses ist der Verteiler noch nicht eingezeichnet. Setz ihn dort neu.",
     "anyCircuit": "Mehrere oder offen",
     "noFloor": "Ohne Geschoss",
     "pipeRuns": "Leitungen",
@@ -543,7 +551,7 @@
     "levelHint": "Erdgeschoss 0, darüber 1, 2 usw., darunter −1, −2 usw.",
     "levelValue": "Stockwerk {{level}}",
     "levelUnknown": "Stockwerk fehlt",
-    "levelMissing": "Bei {{labels}} fehlt das Stockwerk. Diese Geschosse stehen am Schluss und in der 3D-Ansicht zuoberst, bis du es einträgst.",
+    "levelMissing": "Bei {{labels}} fehlt das Stockwerk. Bis du es einträgst, stehen diese Geschosse am Schluss und in der 3D-Ansicht zuoberst.",
     "clearOutlineConfirm": "Umriss von «{{name}}» entfernen?",
     "clearPathConfirm": "Gezeichneten Verlauf von «{{name}}» entfernen? Die Länge aus dem Plan fällt weg."
   },
@@ -561,7 +569,7 @@
     "pipes": "Leitungen nach Vorlauftemperatur, Dicke nach Rohr-Ø",
     "rooms": "Räume nach letzter Rückmeldung",
     "noFeedback": "Keine Rückmeldung",
-    "undersized": "Verdacht unterdimensioniert",
+    "undersized": "Vermutlich unterdimensioniert",
     "placeholder": "Räume ohne Umriss erscheinen als Platzhalter aus ihrem Volumen.",
     "unplaced": "Nicht platziert: {{names}}",
     "summary": "{{rooms}} Räume, {{manifolds}} Verteiler, {{pipes}} Leitungen auf {{floors}} Geschossen"
@@ -701,7 +709,7 @@
       "glass": "U = {{u}} W/m²K: Richtwert Ug nach EN 673, nur Glas. Der Rahmen ist nicht berücksichtigt; das Uw auf dem Fenster ist genauer."
     },
     "consumption": "Verbrauch",
-    "consumptionHint": "Optional: Mit dem jährlichen Energieverbrauch schätzt die App die Heizlast fürs ganze Haus auf einem zweiten Weg und vergleicht.",
+    "consumptionHint": "Optional: Mit dem jährlichen Energieverbrauch schätzt die App die Heizlast fürs ganze Haus auf einem zweiten Weg und vergleicht die beiden Werte.",
     "carrier": "Energieträger",
     "carrierNone": "Kein Vergleich",
     "carrierType": {
@@ -735,5 +743,15 @@
     "noVolume": "Volumen unbekannt: Ohne Umriss oder eingetragenes Volumen fehlt der Lüftungsverlust.",
     "volumeField": "Volumen (m³)",
     "roomData": "Raumdaten {{name}}"
+  },
+  "help": {
+    "title": "Hilfe",
+    "home": "Startseite",
+    "intro": "Die Anleitung zur App: wie du dein Haus erfasst, den Abgleich Schritt für Schritt durchführst und was hinter den Empfehlungen steckt. Die Hilfe funktioniert auch offline.",
+    "inChapter": "In diesem Kapitel",
+    "prev": "Vorheriges Kapitel",
+    "next": "Nächstes Kapitel",
+    "open": "Hilfe zu diesem Bereich",
+    "more": "Mehr dazu in der Hilfe"
   }
 }

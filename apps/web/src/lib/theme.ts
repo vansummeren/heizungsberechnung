@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
-export const THEMES = ['system', 'light', 'dark'] as const;
+// D-45: follow the system, light, dark, or the Christmas theme (dark-based, with snow).
+export const THEMES = ['system', 'light', 'dark', 'christmas'] as const;
 export type Theme = (typeof THEMES)[number];
 
 const KEY = 'hb.theme';
+const EVENT = 'hb-theme';
 
-function read(): Theme {
+export function storedTheme(): Theme {
   try {
     const t = localStorage.getItem(KEY);
-    return t === 'light' || t === 'dark' ? t : 'system';
+    return THEMES.includes(t as Theme) ? (t as Theme) : 'system';
   } catch {
-    return 'system';
+    return (document.documentElement.dataset.theme as Theme | undefined) ?? 'system';
   }
 }
 
@@ -31,15 +33,16 @@ export function applyTheme(theme: Theme): void {
     if (theme === 'system') m.content = m.media.includes('dark') ? '#0c0a09' : '#fafaf9';
     else m.content = surface;
   });
+  window.dispatchEvent(new Event(EVENT));
 }
 
+function subscribe(onChange: () => void) {
+  window.addEventListener(EVENT, onChange);
+  return () => window.removeEventListener(EVENT, onChange);
+}
+
+/** The current theme, shared by every component that shows or changes it. */
 export function useTheme(): [Theme, (t: Theme) => void] {
-  const [theme, setTheme] = useState<Theme>(read);
-  return [
-    theme,
-    (t) => {
-      applyTheme(t);
-      setTheme(t);
-    },
-  ];
+  const theme = useSyncExternalStore(subscribe, storedTheme, () => 'system' as Theme);
+  return [theme, applyTheme];
 }
