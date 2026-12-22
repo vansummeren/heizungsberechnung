@@ -309,7 +309,11 @@
       "too_large": "Die Datei ist zu gross (höchstens 15 MB).",
       "invalid_surface": "Diese Angaben passen nicht zusammen: Fenster und Türen gehören zu einer Wand und brauchen eine Fläche, alle anderen Flächen eine Angrenzung.",
       "edge_taken": "Für diese Umrisskante gibt es schon eine Wand.",
-      "no_outline": "Der Raum hat noch keinen Umriss. Zeichne ihn zuerst auf der Planseite ein."
+      "no_outline": "Der Raum hat noch keinen Umriss. Zeichne ihn zuerst auf der Planseite ein.",
+      "not_a_transfer": "Das ist keine Umzugsdatei. Du erstellst sie unter «Daten umziehen»; der JSON-Export der Zusammenfassung lässt sich nicht importieren.",
+      "transfer_newer": "Die Datei stammt aus einer neueren Version der App. Aktualisiere zuerst diese Installation.",
+      "transfer_too_large": "Die Umzugsdatei ist zu gross (höchstens 90 MB). Exportiere weniger Häuser auf einmal.",
+      "invalid_transfer": "Die Umzugsdatei ist beschädigt oder wurde verändert. Es wurde nichts importiert."
     },
     "changeTarget": "Was ändern"
   },
@@ -769,5 +773,37 @@
     "next": "Nächstes Kapitel",
     "open": "Hilfe zu diesem Bereich",
     "more": "Mehr dazu in der Hilfe"
+  },
+  "transfer": {
+    "title": "Daten umziehen",
+    "linkHint": "Häuser mit Plänen und Verlauf in eine andere Installation der App übertragen.",
+    "intro": "Nimm deine Häuser mit in eine andere Installation der App: Exportiere sie hier als Datei und importiere die Datei dort.",
+    "export": {
+      "title": "Exportieren",
+      "choose": "Diese Häuser kommen in die Datei:",
+      "none": "Du besitzt hier noch kein Haus, das du exportieren kannst.",
+      "ownersOnly": "Häuser, die andere mit dir geteilt haben, kann nur exportieren, wem sie gehören.",
+      "waiting_one": "{{count}} Eintrag ist noch nicht gesendet und fehlt deshalb in der Datei. Warte, bis er übertragen ist.",
+      "waiting_other": "{{count}} Einträge sind noch nicht gesendet und fehlen deshalb in der Datei. Warte, bis sie übertragen sind.",
+      "button": "Umzugsdatei herunterladen",
+      "busy": "Datei wird erstellt …",
+      "private": "Die Datei enthält deine Pläne und alle Einträge unverschlüsselt. Gib sie nicht weiter."
+    },
+    "import": {
+      "title": "Importieren",
+      "file": "Umzugsdatei",
+      "hint": "Die Häuser werden neu angelegt und gehören dir. Bestehende Häuser bleiben unverändert.",
+      "from": "Exportiert am {{time}}",
+      "rooms_one": "{{count}} Raum",
+      "rooms_other": "{{count}} Räume",
+      "plans_one": "{{count}} Plan",
+      "plans_other": "{{count}} Pläne",
+      "processes_one": "{{count}} Abgleich",
+      "processes_other": "{{count}} Abgleiche",
+      "sameName": "Ein Haus mit diesem Namen gibt es hier schon. Der Import legt ein zweites an.",
+      "button": "Importieren",
+      "busy": "Wird importiert …",
+      "done": "Importiert:"
+    }
   }
 }

@@ -27,6 +27,7 @@ import type {
   RoomStatus,
   RoomSurface,
   Sharing,
+  TransferResult,
 } from '@hb/shared';
 import { applyPending, ENVELOPE_DEFAULTS, type PendingEntry } from '@hb/shared';
 import { offline, type Failure } from './offline';
@@ -51,7 +52,7 @@ export class OfflineError extends Error {
 /** A basement connection that hangs is treated like none at all (D-35). */
 const TIMEOUT_MS = 10_000;
 
-async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
+async function respond(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<Response> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   const failed = (kind: Failure['kind'], status?: number) => {
@@ -76,12 +77,16 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIME
   const wasOffline = !offline.get().online;
   offline.reachable();
   if (wasOffline) void syncOutbox();
-  if (res.status === 204) return undefined as T;
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string; details?: Record<string, unknown> };
     throw new ApiError(res.status, body.error ?? 'unknown', body.details);
   }
-  return (await res.json()) as T;
+  return res;
+}
+
+async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
+  const res = await respond(path, init, timeoutMs);
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
 /** GET answers kept for offline use: the screens of the main flow, not sharing or invites. */
@@ -142,6 +147,8 @@ function normalize<T>(data: T): T {
 
 /** Plans are larger than JSON: allow a slow upload a minute. */
 const UPLOAD_TIMEOUT_MS = 60_000;
+/** A whole house with its plans, up to TRANSFER_MAX_BYTES (D-47). */
+const TRANSFER_TIMEOUT_MS = 10 * 60_000;
 
 type GeneratorInput = Partial<Omit<Generator, 'id'>> & Pick<Generator, 'type'>;
 type FloorInput = Partial<Omit<Floor, 'id' | 'plan'>> & { label: string };
@@ -252,6 +259,16 @@ export const api = {
 
   due: () => get<DueItem[]>('/due'),
   exportHouse: (houseId: string) => get<HouseExport>(`/houses/${houseId}/export`),
+
+  // D-47: the file goes from server to disk and back as it is, not through objects here.
+  exportTransfer: async (houseIds: string[]) =>
+    (await respond(`/api/v1/transfer?${new URLSearchParams(houseIds.map((id) => ['house', id]))}`, {}, TRANSFER_TIMEOUT_MS)).blob(),
+  importTransfer: (file: Blob) =>
+    request<TransferResult>(
+      '/api/v1/transfer',
+      { method: 'POST', body: file, headers: { 'Content-Type': 'application/json' } },
+      TRANSFER_TIMEOUT_MS,
+    ),
 
   sharing: (houseId: string) => get<Sharing>(`/houses/${houseId}/sharing`),
   createInvite: (houseId: string, b: NewInvite) => send<CreatedInvite>('POST', `/houses/${houseId}/invites`, b),

@@ -531,3 +531,16 @@ export interface HouseExport {
     observations: { room: string; feedback: Feedback; outdoorTempC: number | null; valvesOpen: boolean; at: string }[];
   }[];
 }
+
+// ---------------------------------------------------------------- moving houses (D-47)
+
+export const TRANSFER_FORMAT = 'heizungsabgleich-transfer';
+/** Raised when the content changes; a file of a higher version is refused. */
+export const TRANSFER_VERSION = 1;
+/** Below the 100 MB a Cloudflare Tunnel lets through in one request. */
+export const TRANSFER_MAX_BYTES = 90 * 1024 * 1024;
+
+/** The houses created by an import. */
+export interface TransferResult {
+  houses: { id: string; name: string }[];
+}

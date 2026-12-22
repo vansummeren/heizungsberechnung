@@ -26,6 +26,22 @@ If you recorded the [building envelope](/hilfe/huelle), the summary shows the es
 
 - **Print / PDF**: opens the browser's print dialog. You can save as PDF there.
 - **Download CSV**: rooms and emitters as a table, one row per emitter, with heating curve, pipe length and heat load. The file opens directly in Excel or Numbers.
-- **Download JSON**: everything recorded about the house in one file. Meant for further processing or as a backup.
+- **Download JSON**: everything recorded about the house in one file. Meant for further processing; this file cannot be imported.
 
 Someone with access to only one balancing process gets only that process's history.
+
+## Moving to another installation {#umzug}
+
+**Move data** at the very bottom of the start page takes whole houses to another installation of the app.
+
+1. In the old installation, choose the houses and tap **Download transfer file**.
+2. Sign in to the new installation, open **Move data** there as well and choose the file.
+3. Check the overview and tap **Import**.
+
+Everything recorded about the house comes along: heat generator, heating circuits, rooms and emitters, floors with their **plan images**, pipes, building envelope, consumption and every balancing process with readings, feedback and changes. A process that is running continues in the new place.
+
+People and their access do not come along, because accounts belong to an installation. In the new place the house belongs to you; [invite the others](/hilfe/teilen) again there. Your entries stay yours, and changes made by others keep their name.
+
+> The import always creates new houses and overwrites nothing. If you import the same file twice, you have the house twice. The old house stays until you delete it there; after the move, record new values only in the new place.
+
+Only the owner of a house can export it. The file may be 90 MB at most; with many large plans, export the houses one by one. It is not encrypted: keep it as safe as the plans themselves.
