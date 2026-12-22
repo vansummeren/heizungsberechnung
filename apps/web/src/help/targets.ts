@@ -29,6 +29,7 @@ export const HELP = {
   incomplete: ['huelle', 'unvollstaendig'],
   consumption: ['huelle', 'verbrauch'],
   summary: ['export'],
+  transfer: ['export', 'umzug'],
 } as const satisfies Record<string, readonly [ChapterId] | readonly [ChapterId, string]>;
 
 export type HelpTarget = keyof typeof HELP;

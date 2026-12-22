@@ -59,7 +59,7 @@ export function roomsCsv(x: HouseExport, t: TFunction): string {
 }
 
 /** Offers a file for download. */
-export function download(fileName: string, content: string, type: string): void {
+export function download(fileName: string, content: BlobPart, type: string): void {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement('a');
   a.href = url;

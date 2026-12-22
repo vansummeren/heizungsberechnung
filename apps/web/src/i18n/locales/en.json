@@ -309,7 +309,11 @@
       "too_large": "The file is too large (15 MB at most).",
       "invalid_surface": "These entries don't fit together: windows and doors belong to a wall and need an area, all other surfaces need an adjacency.",
       "edge_taken": "This outline edge already has a wall.",
-      "no_outline": "The room has no outline yet. Draw it on the plan page first."
+      "no_outline": "The room has no outline yet. Draw it on the plan page first.",
+      "not_a_transfer": "This is not a transfer file. You create one under “Move data”; the JSON export of the summary cannot be imported.",
+      "transfer_newer": "The file comes from a newer version of the app. Update this installation first.",
+      "transfer_too_large": "The transfer file is too large (90 MB at most). Export fewer houses at a time.",
+      "invalid_transfer": "The transfer file is damaged or has been changed. Nothing was imported."
     },
     "changeTarget": "What to change"
   },
@@ -769,5 +773,37 @@
     "next": "Next chapter",
     "open": "Help on this area",
     "more": "More in the help"
+  },
+  "transfer": {
+    "title": "Move data",
+    "linkHint": "Take houses with plans and history to another installation of the app.",
+    "intro": "Take your houses to another installation of the app: export them here as a file and import that file there.",
+    "export": {
+      "title": "Export",
+      "choose": "These houses go into the file:",
+      "none": "You do not own a house here that you could export.",
+      "ownersOnly": "Houses others have shared with you can only be exported by their owners.",
+      "waiting_one": "{{count}} entry has not been sent yet and is therefore missing from the file. Wait until it has been sent.",
+      "waiting_other": "{{count}} entries have not been sent yet and are therefore missing from the file. Wait until they have been sent.",
+      "button": "Download transfer file",
+      "busy": "Creating the file …",
+      "private": "The file contains your plans and all entries unencrypted. Do not pass it on."
+    },
+    "import": {
+      "title": "Import",
+      "file": "Transfer file",
+      "hint": "The houses are created as new ones and belong to you. Existing houses stay as they are.",
+      "from": "Exported on {{time}}",
+      "rooms_one": "{{count}} room",
+      "rooms_other": "{{count}} rooms",
+      "plans_one": "{{count}} plan",
+      "plans_other": "{{count}} plans",
+      "processes_one": "{{count}} balancing process",
+      "processes_other": "{{count}} balancing processes",
+      "sameName": "There is already a house with this name here. The import creates a second one.",
+      "button": "Import",
+      "busy": "Importing …",
+      "done": "Imported:"
+    }
   }
 }

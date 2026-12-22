@@ -27,6 +27,10 @@ const KNOWN = [
   'invalid_surface',
   'edge_taken',
   'no_outline',
+  'not_a_transfer',
+  'transfer_newer',
+  'transfer_too_large',
+  'invalid_transfer',
 ] as const;
 
 /** Why the server counts as unreachable, precise enough to look for the cause (D-46). */
@@ -38,9 +42,9 @@ export function failureText(t: TFunction, f: Failure): string {
 export function errorText(t: TFunction, e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 403) return t('process.error.forbidden');
-    if (e.status === 413) return t('process.error.too_large');
     const code = (KNOWN as readonly string[]).includes(e.code) ? (e.code as (typeof KNOWN)[number]) : null;
     if (code) return t(`process.error.${code}`, { value: String(e.details.currentValue ?? '–') });
+    if (e.status === 413) return t('process.error.too_large');
     return t('process.error.generic');
   }
   return t('error.offline');

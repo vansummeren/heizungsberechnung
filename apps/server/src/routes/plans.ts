@@ -1,7 +1,6 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { rename, rm, stat, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { stat } from 'node:fs/promises';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MAX_LEVEL, MIN_LEVEL, type RoomStatus } from '@hb/shared';
@@ -11,6 +10,7 @@ import { HttpError, notFound, parse } from '../http.js';
 import { houseOf, requireHouse } from '../domain/access.js';
 import { loadHouse } from '../domain/load.js';
 import { imageInfo, PLAN_MIME_TYPES } from '../domain/image.js';
+import { PLAN_MAX_BYTES, PLAN_MAX_SIDE, PLAN_MIN_SIDE, planSizeOk, planStore } from '../domain/planStore.js';
 import {
   assertSameHouse,
   defined,
@@ -22,11 +22,6 @@ import {
   uuid,
   type IdParams,
 } from './houses.js';
-
-/** D-38: plan images up to 15 MB and 8192 px a side (the web app sends at most 4096). */
-export const PLAN_MAX_BYTES = 15 * 1024 * 1024;
-const PLAN_MAX_SIDE = 8192;
-const PLAN_MIN_SIDE = 16;
 
 const floorFields = z.object({
   label: text(60),
@@ -90,8 +85,7 @@ const etag = (key: string) => `"${createHash('sha256').update(key).digest('hex')
 
 export async function planRoutes(app: FastifyInstance, { sql, cfg }: { sql: Sql; cfg: Config }): Promise<void> {
   const user = (req: FastifyRequest) => req.userId!;
-  const file = (key: string) => path.join(cfg.PLAN_STORAGE_PATH, key);
-  const removeFile = (key: string | null | undefined) => (key ? rm(file(key), { force: true }) : Promise.resolve());
+  const { file, save, remove: removeFile } = planStore(cfg.PLAN_STORAGE_PATH);
 
   // Raw image bodies for the upload; everything else stays JSON with the 1 MB limit.
   app.addContentTypeParser([...PLAN_MIME_TYPES], { parseAs: 'buffer', bodyLimit: PLAN_MAX_BYTES }, (_req, body, done) =>
@@ -159,16 +153,13 @@ export async function planRoutes(app: FastifyInstance, { sql, cfg }: { sql: Sql;
     if (!Buffer.isBuffer(body)) throw new HttpError(415, 'unsupported_media_type');
     const info = imageInfo(body);
     if (!info) throw new HttpError(415, 'unsupported_media_type');
-    if (info.width > PLAN_MAX_SIDE || info.height > PLAN_MAX_SIDE || info.width < PLAN_MIN_SIDE || info.height < PLAN_MIN_SIDE) {
+    if (!planSizeOk(info)) {
       throw new HttpError(400, 'image_size', { min: PLAN_MIN_SIDE, max: PLAN_MAX_SIDE });
     }
     const page = z.coerce.number().int().min(1).max(10_000).optional().safeParse(req.query.pdfPage);
     if (!page.success) throw new HttpError(400, 'validation_failed', { field: 'pdfPage' });
 
-    // Random name: nothing about the house or the file name ends up on disk.
-    const key = randomBytes(16).toString('hex');
-    await writeFile(`${file(key)}.part`, body, { mode: 0o600 });
-    await rename(`${file(key)}.part`, file(key));
+    const key = await save(body);
     let old: string | null = null;
     try {
       old = await sql.begin(async (tx) => {

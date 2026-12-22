@@ -215,7 +215,7 @@ export async function loadProcessState(
     sql<ChangeRow[]>`
       SELECT c.id, c.target_type, c.target_id, c.parameter, c.old_value, c.new_value, c.outdoor_temp_c,
              c.note, c.reason, c.rollback_of, c.gate_override, c.stable_at, c.created_by,
-             u.display_name AS created_by_name, c.created_at
+             coalesce(u.display_name, c.author_name) AS created_by_name, c.created_at
       FROM change_logs c LEFT JOIN users u ON u.id = c.created_by
       WHERE c.process_id = ${processId} ORDER BY c.created_at`,
     sql<(Omit<ObservationDto, 'createdAt'> & { createdAt: Date })[]>`

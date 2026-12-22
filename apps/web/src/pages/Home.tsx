@@ -91,6 +91,14 @@ export function Home() {
         </form>
         {error && <div className="mt-3"><Notice tone="warm">{error}</Notice></div>}
       </Card>
+
+      <p className="text-sm text-ink-muted">
+        <Link to="/umzug" className="underline underline-offset-4 hover:text-ink">
+          {t('transfer.title')}
+        </Link>
+        {' – '}
+        {t('transfer.linkHint')}
+      </p>
     </div>
   );
 }

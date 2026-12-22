@@ -19,6 +19,10 @@ const Plans = lazy(() =>
 const View3D = lazy(() => import("./pages/View3D"));
 // D-44: the manual; its own chunk, kept in the offline copy (sw-plugin.ts)
 const Help = lazy(() => import("./pages/Help"));
+// D-47
+const Transfer = lazy(() =>
+  import("./pages/Transfer").then((m) => ({ default: m.Transfer })),
+);
 // FR-01c (D-42)
 const Envelope = lazy(() =>
   import("./pages/Envelope").then((m) => ({ default: m.Envelope })),
@@ -70,6 +74,7 @@ export function App() {
           <Route path="/haus/:id/huelle" element={<Envelope />} />
           <Route path="/abgleich/:pid" element={<Process />} />
           <Route path="/einladung/:token" element={<Invite />} />
+          <Route path="/umzug" element={<Transfer />} />
           <Route path="/hilfe" element={<Help />} />
           <Route path="/hilfe/:chapter" element={<Help />} />
           <Route path="*" element={<Home />} />
