@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PendingEntry } from '@hb/shared';
-import { syncOutbox } from './api';
+import { api, OfflineError, reconnect, syncOutbox } from './api';
 import { offline } from './offline';
 
 const reading = (id: string): PendingEntry => ({
@@ -59,5 +59,51 @@ describe('outbox (D-35)', () => {
     offline.setUser('u2');
     expect(offline.cached('/houses')).toBeNull();
     expect(offline.pending()).toEqual([]);
+  });
+});
+
+describe('switched off and reconnecting (D-46)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    offline.setEnabled(true);
+    offline.clearAll();
+    offline.setUser('u1');
+    offline.reachable();
+  });
+  afterEach(() => {
+    offline.setEnabled(true);
+    vi.unstubAllGlobals();
+  });
+
+  it('names the reason and finds the server again without another request', async () => {
+    vi.stubGlobal('fetch', async () => new Response('<h1>Bad gateway</h1>', { status: 502 }));
+    await expect(api.houses()).rejects.toBeInstanceOf(OfflineError);
+    expect(offline.get()).toMatchObject({ online: false, failure: { kind: 'http', status: 502, path: '/api/v1/houses' } });
+
+    await reconnect();
+    expect(offline.get().online).toBe(false);
+
+    const { revision } = offline.get();
+    vi.stubGlobal('fetch', async () => json(200, { id: 'u1' }));
+    await reconnect();
+    expect(offline.get()).toMatchObject({ online: true, failure: null, revision: revision + 1 });
+  });
+
+  it('shows no saved data and queues nothing when switched off, but still sends what waits', async () => {
+    offline.cache('/houses', [{ id: 'h1' }]);
+    offline.enqueue(reading('a'));
+    offline.setEnabled(false);
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(api.houses()).rejects.toBeInstanceOf(OfflineError);
+    await expect(api.addReading('p1', { id: 'b', tempC: 2 })).rejects.toBeInstanceOf(OfflineError);
+    expect(offline.pending().map((e) => e.body.id)).toEqual(['a']);
+
+    vi.stubGlobal('fetch', async () => json(201, { process: { id: 'p1' } }));
+    await syncOutbox();
+    expect(offline.pending()).toEqual([]);
+    offline.setEnabled(true);
+    expect(offline.cached('/houses')).toBeNull();
   });
 });

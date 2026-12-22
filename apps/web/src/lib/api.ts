@@ -29,7 +29,7 @@ import type {
   Sharing,
 } from '@hb/shared';
 import { applyPending, ENVELOPE_DEFAULTS, type PendingEntry } from '@hb/shared';
-import { offline } from './offline';
+import { offline, type Failure } from './offline';
 
 export class ApiError extends Error {
   constructor(
@@ -54,6 +54,10 @@ const TIMEOUT_MS = 10_000;
 async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const failed = (kind: Failure['kind'], status?: number) => {
+    offline.failed({ kind, ...(status ? { status } : {}), path, at: new Date().toISOString() });
+    return new OfflineError();
+  };
   let res: Response;
   try {
     res = await fetch(path, {
@@ -63,16 +67,12 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIME
       headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
     });
   } catch {
-    offline.unreachable(null);
-    throw new OfflineError();
+    throw failed(ctrl.signal.aborted ? 'timeout' : navigator.onLine ? 'network' : 'noNetwork');
   } finally {
     clearTimeout(timer);
   }
   // 502–504 and Cloudflare's 52x: the proxy answered, the app did not.
-  if (res.status >= 502 && res.status <= 530) {
-    offline.unreachable(null);
-    throw new OfflineError();
-  }
+  if (res.status >= 502 && res.status <= 530) throw failed('http', res.status);
   const wasOffline = !offline.get().online;
   offline.reachable();
   if (wasOffline) void syncOutbox();
@@ -300,6 +300,11 @@ function sendEntry(e: PendingEntry, online = false): Promise<ProcessState> {
 }
 
 async function queueable(entry: PendingEntry): Promise<ProcessState> {
+  // D-46: offline use switched off: send or fail, nothing new goes into the outbox.
+  if (!offline.get().enabled) {
+    await syncOutbox(); // entries from before go first
+    return sendEntry(entry, true);
+  }
   // Behind entries still waiting, so the server gets them in the order they were made.
   // Known offline: straight into the outbox instead of waiting for a timeout each time.
   if (offline.get().online && offline.pending(entry.processId).length === 0) {
@@ -354,16 +359,39 @@ export async function syncOutbox(): Promise<void> {
   }
 }
 
-/** Sends waiting entries when the device comes back online, and every 30 s while any wait. */
+let probing: Promise<void> | null = null;
+
+/**
+ * Asks the server for a sign of life while it counts as unreachable. Without this the
+ * app would stay "offline" until the person happens to do something that sends a
+ * request. Once it answers, screens load the current state (and `request` sends the outbox).
+ */
+export function reconnect(): Promise<void> {
+  probing ??= request<Me>('/api/v1/me')
+    .then(() => offline.synced())
+    .catch(() => undefined)
+    .finally(() => {
+      probing = null;
+    });
+  return probing;
+}
+
+/**
+ * When the device comes back online or the app back to the front, and every 30 s:
+ * looks for the server while it is unreachable, sends entries that wait otherwise.
+ */
 export function startSync(): () => void {
-  const tick = () => void syncOutbox();
+  const tick = () => void (offline.get().online ? syncOutbox() : reconnect());
+  const visible = () => {
+    if (document.visibilityState === 'visible') tick();
+  };
   window.addEventListener('online', tick);
-  const timer = window.setInterval(() => {
-    if (offline.pending().length > 0) tick();
-  }, 30_000);
+  document.addEventListener('visibilitychange', visible);
+  const timer = window.setInterval(tick, 30_000);
   tick();
   return () => {
     window.removeEventListener('online', tick);
+    document.removeEventListener('visibilitychange', visible);
     window.clearInterval(timer);
   };
 }

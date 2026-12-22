@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES, setLanguage, type Language } from '../i18n';
+import { switchOffline } from '../lib/appShell';
+import { useOffline } from '../lib/offline';
 import { THEMES, useTheme } from '../lib/theme';
 import { Icon } from './graphics';
 
@@ -31,6 +33,7 @@ function Choice({ checked, onSelect, icon, label, lang }: { checked: boolean; on
 export function SettingsMenu() {
   const { t, i18n } = useTranslation();
   const [theme, setTheme] = useTheme();
+  const { enabled } = useOffline();
   const id = useId();
   const panel = `settings-${id.replace(/:/g, '')}`;
   const current = LANGUAGES.find((l) => i18n.language === l) ?? 'de-CH';
@@ -51,7 +54,7 @@ export function SettingsMenu() {
         popover="auto"
         role="dialog"
         aria-label={t('settings.title')}
-        className="fixed inset-auto top-16 right-4 m-0 w-72 max-w-[calc(100vw-2rem)] space-y-4 rounded-xl border border-hairline bg-surface-raised p-3 text-sm text-ink shadow-lg"
+        className="fixed inset-auto top-16 right-4 m-0 w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5rem)] space-y-4 overflow-y-auto rounded-xl border border-hairline bg-surface-raised p-3 text-sm text-ink shadow-lg"
       >
         <div role="radiogroup" aria-label={t('settings.language')} className="space-y-1">
           <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-ink-muted">{t('settings.language')}</p>
@@ -64,6 +67,25 @@ export function SettingsMenu() {
           {THEMES.map((x) => (
             <Choice key={x} checked={theme === x} onSelect={() => setTheme(x)} icon={x} label={t(`theme.${x}`)} />
           ))}
+        </div>
+        {/* D-46: the page opens again in the other mode */}
+        <div className="space-y-1">
+          <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-ink-muted">{t('settings.offline')}</p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-describedby={`${panel}-offline`}
+            onClick={() => void switchOffline(!enabled)}
+            className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left hover:bg-surface"
+          >
+            <Icon name="offline" className="h-5 w-5 shrink-0" />
+            <span className="flex-1">{t('settings.offlineUse')}</span>
+            <span className={enabled ? 'font-medium' : 'text-ink-muted'}>{t(enabled ? 'settings.on' : 'settings.off')}</span>
+          </button>
+          <p id={`${panel}-offline`} className="px-3 text-xs text-ink-muted">
+            {t(enabled ? 'settings.offlineOnHint' : 'settings.offlineOffHint')}
+          </p>
         </div>
       </div>
     </>

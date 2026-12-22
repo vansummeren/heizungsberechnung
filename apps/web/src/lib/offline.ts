@@ -10,6 +10,17 @@ import type { PendingEntry } from '@hb/shared';
 const GET_PREFIX = 'hb:get:';
 const OUTBOX_KEY = 'hb:outbox';
 const USER_KEY = 'hb:user';
+/** D-46: 'off' switches offline use off on this device; kept on logout, like the theme. */
+const MODE_KEY = 'hb.offline';
+
+/** Why the server could not be reached, shown to the person (D-46). */
+export interface Failure {
+  kind: 'noNetwork' | 'network' | 'timeout' | 'http';
+  /** Only for `http`: the status a proxy in front of the app answered with. */
+  status?: number;
+  path: string;
+  at: string;
+}
 
 export interface QueuedEntry {
   entry: PendingEntry;
@@ -20,6 +31,10 @@ export interface QueuedEntry {
 }
 
 export interface OfflineSnapshot {
+  /** D-46: false when offline use is switched off: no saved data, no new outbox entries. */
+  enabled: boolean;
+  /** The last failed attempt, while not online. */
+  failure: Failure | null;
   /** False after a request could not reach the server, true again after one did. */
   online: boolean;
   /** Oldest cached answer shown since the server was last reached. */
@@ -49,7 +64,17 @@ function write(key: string, value: unknown): void {
   }
 }
 
+function readEnabled(): boolean {
+  try {
+    return localStorage.getItem(MODE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
 let snapshot: OfflineSnapshot = {
+  enabled: readEnabled(),
+  failure: null,
   online: true,
   dataFrom: null,
   queue: read<QueuedEntry[]>(OUTBOX_KEY) ?? [],
@@ -73,7 +98,10 @@ export const offline = {
   },
 
   reachable() {
-    if (!snapshot.online || snapshot.dataFrom) update({ online: true, dataFrom: null });
+    if (!snapshot.online || snapshot.dataFrom) update({ online: true, dataFrom: null, failure: null });
+  },
+  failed(failure: Failure) {
+    update({ online: false, failure });
   },
   unreachable(cachedAt: string | null) {
     const dataFrom = cachedAt && (!snapshot.dataFrom || cachedAt < snapshot.dataFrom) ? cachedAt : snapshot.dataFrom;
@@ -83,10 +111,26 @@ export const offline = {
   // ------------------------------------------------------------ cache
 
   cache(path: string, data: unknown): void {
+    if (!snapshot.enabled) return;
     write(GET_PREFIX + path, { at: new Date().toISOString(), data });
   },
   cached<T>(path: string): { at: string; data: T } | null {
-    return read<{ at: string; data: T }>(GET_PREFIX + path);
+    return snapshot.enabled ? read<{ at: string; data: T }>(GET_PREFIX + path) : null;
+  },
+
+  /**
+   * D-46: switches offline use on or off on this device. Off drops the saved answers;
+   * entries still waiting are kept and sent as soon as the server answers.
+   */
+  setEnabled(enabled: boolean): void {
+    try {
+      if (enabled) localStorage.removeItem(MODE_KEY);
+      else localStorage.setItem(MODE_KEY, 'off');
+    } catch {
+      /* ignore */
+    }
+    if (!enabled) clearCache();
+    update({ enabled, ...(enabled ? {} : { dataFrom: null }) });
   },
 
   /** Remembers who is logged in; another person's cached data is dropped. */

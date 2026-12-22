@@ -30,7 +30,9 @@
   "error": {
     "generic": "Something went wrong. Please reload the page.",
     "offline": "No connection to the server.",
-    "notFound": "Not found."
+    "notFound": "Not found.",
+    "server": "The server reports an error.",
+    "status": "Reason: HTTP {{status}}."
   },
   "common": {
     "save": "Save",
@@ -320,7 +322,13 @@
   },
   "settings": {
     "title": "Settings",
-    "language": "Language"
+    "language": "Language",
+    "offline": "Connection",
+    "offlineUse": "Offline mode",
+    "on": "On",
+    "off": "Off",
+    "offlineOnHint": "Without a connection the app shows the last state and keeps your entries. You can switch this off to look for a problem.",
+    "offlineOffHint": "Without a connection you see the error instead of saved data, and the app does not start."
   },
   "due": {
     "title": "Up next",
@@ -396,7 +404,15 @@
       "change": "{{target}} · {{parameter}} → {{value}}",
       "rollback": "Rollback of a change"
     },
-    "discardConfirm": "Discard this unsent entry? It is lost and cannot be restored."
+    "discardConfirm": "Discard this unsent entry? It is lost and cannot be restored.",
+    "reason": {
+      "noNetwork": "Reason: the device has no network ({{time}}).",
+      "network": "Reason: the request to {{path}} did not get through ({{time}}).",
+      "timeout": "Reason: no answer from {{path}} within 10 seconds ({{time}}).",
+      "http": "Reason: HTTP {{status}} from {{path}} ({{time}})."
+    },
+    "retry": "Try again",
+    "logoutFailed": "Signing out needs a connection to the server. You are still signed in."
   },
   "export": {
     "title": "Summary “{{name}}”",
