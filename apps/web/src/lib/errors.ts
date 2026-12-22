@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next';
 import { ApiError } from './api';
+import { formatDayTime } from './format';
+import type { Failure } from './offline';
 
 const KNOWN = [
   'weather_gate',
@@ -26,6 +28,11 @@ const KNOWN = [
   'edge_taken',
   'no_outline',
 ] as const;
+
+/** Why the server counts as unreachable, precise enough to look for the cause (D-46). */
+export function failureText(t: TFunction, f: Failure): string {
+  return t(`offline.reason.${f.kind}`, { status: f.status, path: f.path, time: formatDayTime(f.at) });
+}
 
 /** User-facing text for a failed API call. */
 export function errorText(t: TFunction, e: unknown): string {

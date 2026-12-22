@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Me } from '@hb/shared';
-import { api } from '../lib/api';
+import { api, OfflineError } from '../lib/api';
 import { offline } from '../lib/offline';
 import { AppVersion } from './AppVersion';
 import { OfflineBanner } from './OfflineBanner';
@@ -17,7 +17,13 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
     // Logout clears this device's copy, the outbox included (D-35).
     const waiting = offline.pending().length;
     if (waiting > 0 && !window.confirm(t('offline.logoutConfirm', { count: waiting }))) return;
-    window.location.href = await api.logout().catch(() => '/');
+    try {
+      window.location.href = await api.logout();
+    } catch (e) {
+      // Only the server can end the session. Going to the start page here would look like
+      // a logout that did not work: the session, or the saved state, logs straight in again.
+      window.alert(t(e instanceof OfflineError ? 'offline.logoutFailed' : 'error.generic'));
+    }
   };
 
   return (

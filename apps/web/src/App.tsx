@@ -2,8 +2,9 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { Me } from "@hb/shared";
-import { api, startSync } from "./lib/api";
+import { api, ApiError, startSync } from "./lib/api";
 import { Layout } from "./components/Layout";
+import { ConnectionError } from "./components/ConnectionError";
 import { LoginScreen } from "./components/LoginScreen";
 import { Home } from "./pages/Home";
 import { House } from "./pages/House";
@@ -27,7 +28,7 @@ type SessionState =
   | { kind: "loading" }
   | { kind: "anonymous" }
   | { kind: "user"; me: Me }
-  | { kind: "error" };
+  | { kind: "error"; status: number | null };
 
 export function App() {
   const { t } = useTranslation();
@@ -39,7 +40,12 @@ export function App() {
       .then((me) =>
         setSession(me ? { kind: "user", me } : { kind: "anonymous" }),
       )
-      .catch(() => setSession({ kind: "error" }));
+      .catch((e: unknown) =>
+        setSession({
+          kind: "error",
+          status: e instanceof ApiError ? e.status : null,
+        }),
+      );
   }, []);
 
   // D-35: entries made offline are sent once the server is reachable with a session.
@@ -49,7 +55,7 @@ export function App() {
   if (session.kind === "loading") return null;
   if (session.kind === "anonymous") return <LoginScreen />;
   if (session.kind === "error") {
-    return <p className="p-6 text-ink-muted">{t("error.offline")}</p>;
+    return <ConnectionError status={session.status} />;
   }
 
   const loading = <p className="text-ink-muted">{t("common.loading")}</p>;

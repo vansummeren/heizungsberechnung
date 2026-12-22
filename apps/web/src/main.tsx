@@ -5,6 +5,7 @@ import './i18n';
 import './index.css';
 import { App } from './App';
 import { Snow } from './components/Snow';
+import { syncAppShell } from './lib/appShell';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,6 +17,6 @@ createRoot(document.getElementById('root')!).render(
 );
 
 // D-35: keeps the app shell on the device for offline use (production builds only).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => undefined));
+if (import.meta.env.PROD) {
+  window.addEventListener('load', () => void syncAppShell());
 }

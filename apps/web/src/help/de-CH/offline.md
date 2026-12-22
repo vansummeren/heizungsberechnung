@@ -20,6 +20,12 @@ Sobald die Verbindung zurück ist, sendet die App die Einträge in der richtigen
 
 Manchmal lehnt der Server einen Eintrag ab, z. B. weil jemand anders den Wert inzwischen geändert hat oder weil die Witterung die Änderung nicht zuliess. Solche Einträge erscheinen in der Karte **Nicht übernommene Einträge** mit dem Grund. Du kannst sie verwerfen oder, wo es sinnvoll ist, trotzdem übernehmen.
 
+## Wenn die App offline bleibt {#keine-verbindung}
+
+Der Hinweis oben nennt den Grund, z. B. dass die App auf dem Server nicht antwortet (**HTTP 502** oder **530**: Meist ist sie gestoppt) oder keine Antwort innert 10 Sekunden. Die App versucht es alle 30 Sekunden von selbst wieder; mit **Erneut versuchen** geht es sofort.
+
+Zur Fehlersuche kannst du den **Offline-Modus** über das **Zahnrad** oben rechts ausschalten. Die App zeigt dann keine gespeicherten Daten mehr und fragt immer den Server. Ist er nicht erreichbar, siehst du die Fehlermeldung des Browsers oder des Proxys, und die App startet nicht. Einschalten kannst du den Modus erst wieder, wenn die Seite lädt. Einträge, die noch warten, bleiben erhalten und werden gesendet, sobald der Server antwortet. Die Einstellung gilt nur für dieses Gerät.
+
 ## Abmelden {#abmelden}
 
-Beim Abmelden wird der gespeicherte Stand auf dem Gerät gelöscht, auch noch nicht gesendete Einträge. Die App warnt dich, wenn noch etwas wartet. Ist deine Anmeldung abgelaufen, meldest du dich einfach wieder an: Die wartenden Einträge bleiben erhalten und werden danach gesendet.
+Abmelden geht nur mit Verbindung, weil der Server die Sitzung beendet. Beim Abmelden wird der gespeicherte Stand auf dem Gerät gelöscht, auch noch nicht gesendete Einträge. Die App warnt dich, wenn noch etwas wartet. Ist deine Anmeldung abgelaufen, meldest du dich einfach wieder an: Die wartenden Einträge bleiben erhalten und werden danach gesendet.
