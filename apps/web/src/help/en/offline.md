@@ -22,7 +22,7 @@ Sometimes the server refuses an entry, e.g. because someone else has changed the
 
 ## If the app stays offline {#keine-verbindung}
 
-The banner at the top names the reason, e.g. **HTTP 502** (the server behind the proxy does not answer) or no answer within 10 seconds. The app tries again every 30 seconds by itself; **Try again** does it at once.
+The banner at the top names the reason, e.g. that the app on the server does not answer (**HTTP 502** or **530**: usually it has been stopped) or no answer within 10 seconds. The app tries again every 30 seconds by itself; **Try again** does it at once.
 
 To look for a problem you can switch off **Offline mode** with the **gear** at the top right. The app then no longer shows saved data and always asks the server. If the server cannot be reached, you see the error of the browser or the proxy, and the app does not start. You can only switch the mode on again once the page loads. Entries still waiting are kept and sent as soon as the server answers. The setting applies to this device only.
 

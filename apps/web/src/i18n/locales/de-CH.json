@@ -409,7 +409,7 @@
       "noNetwork": "Grund: Das Gerät hat kein Netz ({{time}}).",
       "network": "Grund: Die Anfrage an {{path}} kam nicht durch ({{time}}).",
       "timeout": "Grund: Keine Antwort von {{path}} innert 10 Sekunden ({{time}}).",
-      "http": "Grund: HTTP {{status}} bei {{path}} ({{time}})."
+      "http": "Grund: Die App auf dem Server antwortet nicht. Wahrscheinlich ist sie gestoppt oder startet gerade (HTTP {{status}} bei {{path}}, {{time}})."
     },
     "retry": "Erneut versuchen",
     "logoutFailed": "Abmelden geht nur mit Verbindung zum Server. Du bist weiterhin angemeldet."

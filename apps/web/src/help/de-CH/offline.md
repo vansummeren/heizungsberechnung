@@ -22,7 +22,7 @@ Manchmal lehnt der Server einen Eintrag ab, z. B. weil jemand anders den Wert in
 
 ## Wenn die App offline bleibt {#keine-verbindung}
 
-Der Hinweis oben nennt den Grund, z. B. **HTTP 502** (der Server hinter dem Proxy antwortet nicht) oder keine Antwort innert 10 Sekunden. Die App versucht es alle 30 Sekunden von selbst wieder; mit **Erneut versuchen** geht es sofort.
+Der Hinweis oben nennt den Grund, z. B. dass die App auf dem Server nicht antwortet (**HTTP 502** oder **530**: Meist ist sie gestoppt) oder keine Antwort innert 10 Sekunden. Die App versucht es alle 30 Sekunden von selbst wieder; mit **Erneut versuchen** geht es sofort.
 
 Zur Fehlersuche kannst du den **Offline-Modus** über das **Zahnrad** oben rechts ausschalten. Die App zeigt dann keine gespeicherten Daten mehr und fragt immer den Server. Ist er nicht erreichbar, siehst du die Fehlermeldung des Browsers oder des Proxys, und die App startet nicht. Einschalten kannst du den Modus erst wieder, wenn die Seite lädt. Einträge, die noch warten, bleiben erhalten und werden gesendet, sobald der Server antwortet. Die Einstellung gilt nur für dieses Gerät.
 

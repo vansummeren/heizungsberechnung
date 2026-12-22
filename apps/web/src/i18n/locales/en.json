@@ -409,7 +409,7 @@
       "noNetwork": "Reason: the device has no network ({{time}}).",
       "network": "Reason: the request to {{path}} did not get through ({{time}}).",
       "timeout": "Reason: no answer from {{path}} within 10 seconds ({{time}}).",
-      "http": "Reason: HTTP {{status}} from {{path}} ({{time}})."
+      "http": "Reason: the app on the server does not answer. It has probably been stopped or is just starting (HTTP {{status}} from {{path}}, {{time}})."
     },
     "retry": "Try again",
     "logoutFailed": "Signing out needs a connection to the server. You are still signed in."
